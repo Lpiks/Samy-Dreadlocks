@@ -14,8 +14,10 @@ const AdminLogin = () => {
     const handleLogin = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/api/user/login', credentials);
-            // The backend sets the HttpOnly cookie automatically now.
+            const res = await api.post('/api/user/login', credentials);
+            if (res.data?.token) {
+                localStorage.setItem('auth-token', res.data.token);
+            }
             navigate(`${import.meta.env.VITE_ADMIN_PATH}/dashboard`);
         } catch (err) {
             if (!err.response) {

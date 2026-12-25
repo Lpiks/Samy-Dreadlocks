@@ -5,7 +5,16 @@ const api = axios.create({
     headers: {
         'Content-Type': 'application/json'
     },
-    withCredentials: true // Crucial for sending/receiving HttpOnly cookies
+    withCredentials: true // Also send/receive HttpOnly cookies when allowed
+});
+
+// Fallback Authorization header for browsers blocking third-party cookies (Netlify <-> Vercel)
+api.interceptors.request.use((config) => {
+    const token = localStorage.getItem('auth-token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
 });
 
 export default api;

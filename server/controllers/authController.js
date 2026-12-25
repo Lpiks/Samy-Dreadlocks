@@ -35,7 +35,10 @@ exports.login = async (req, res) => {
             maxAge: 24 * 60 * 60 * 1000 // 1 day
         });
 
-        res.json({ user: { _id: user._id, username: user.username, role: user.role } });
+        res.json({
+            token,
+            user: { _id: user._id, username: user.username, role: user.role }
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

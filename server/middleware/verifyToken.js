@@ -1,7 +1,11 @@
 const jwt = require('jsonwebtoken');
 
 module.exports = function (req, res, next) {
-    const token = req.cookies.token || req.header('auth-token'); // fallback to header just in case during transition
+    const authHeader = req.header('authorization');
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : null;
+    const token = bearerToken || req.cookies.token || req.header('auth-token');
     if (!token) return res.status(401).json({ message: 'Access Denied' });
 
     try {
