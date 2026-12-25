@@ -3,6 +3,7 @@ const router = express.Router();
 const Order = require('../models/Order');
 const Joi = require('joi');
 const rateLimit = require('express-rate-limit');
+const { logEvent } = require('../utils/auditLogger');
 
 // Rate limiter: maximum 5 orders per hour per IP
 const orderLimiter = rateLimit({
@@ -41,6 +42,15 @@ router.post('/', orderLimiter, async (req, res) => {
 
         const newOrder = new Order(value);
         const savedOrder = await newOrder.save();
+
+        logEvent({
+            req,
+            action: 'ORDER_CREATED',
+            category: 'order',
+            actor: value.customerName || 'customer',
+            targetId: savedOrder._id,
+            details: `Total: ${value.totalAmount} DZD (${value.items.length} item(s))`
+        });
 
         res.status(201).json(savedOrder);
     } catch (err) {
@@ -107,6 +117,15 @@ router.put('/:id/status', verifyToken, async (req, res) => {
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
         }
+
+        logEvent({
+            req,
+            action: 'ORDER_STATUS_UPDATED',
+            category: 'order',
+            actor: req.user?.username || 'admin',
+            targetId: order._id,
+            details: `Status changed to ${status}`
+        });
 
         res.json(order);
     } catch (err) {

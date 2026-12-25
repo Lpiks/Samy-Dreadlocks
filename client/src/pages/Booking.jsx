@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import api from '../utils/api';
 import { useTranslation } from 'react-i18next';
 import { User, Mail, Phone, Calendar, Scissors, MessageSquare } from 'lucide-react';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import "react-datepicker/dist/react-datepicker.css";
 import { fr, ar } from 'date-fns/locale';
@@ -22,6 +23,7 @@ const Booking = () => {
         notes: ''
     });
     const [status, setStatus] = useState('');
+    const [consent, setConsent] = useState(false);
     const [showCalendar, setShowCalendar] = useState(false);
     const [showServices, setShowServices] = useState(false);
 
@@ -344,6 +346,8 @@ const Booking = () => {
                                     <textarea name="notes" rows="3" onChange={handleChange} placeholder="Any specific requirements?"></textarea>
                                 </div>
                             </div>
+
+                            <ConsentCheckbox checked={consent} onChange={setConsent} id="booking-consent" />
 
                             <button type="submit" className="btn-primary btn-block">{t('booking.submit')}</button>
                         </form>

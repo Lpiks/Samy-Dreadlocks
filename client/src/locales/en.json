@@ -257,26 +257,38 @@
     },
     "legal": {
         "privacy": {
-            "title": "Privacy Policy",
+            "title": "Privacy Policy (Law 18-07)",
             "updated": "Last updated: 2026",
-            "intro": "Samy Locks respects your privacy and collects only the details needed to manage your bookings and orders.",
-            "s1Title": "1. Information We Collect",
-            "s1Body": "When you book an appointment, send a message, or place an order, we store your name, phone number, optional email, and shipping address.",
-            "s2Title": "2. How We Use It",
-            "s2Body": "We use your contact details solely to confirm appointments, fulfill deliveries, and respond to inquiries. We never sell or rent your data.",
-            "s3Title": "3. Data Requests",
-            "s3Body": "You may request updates or deletion of your personal contact details anytime via our Contact page."
+            "intro": "Samy Locks respects your personal data in accordance with Algerian Law No. 18-07 of 10 June 2018 on the protection of natural persons with regard to the processing of personal data.",
+            "s1Title": "1. Data Controller & Identification",
+            "s1Body": "Data Controller: Samy Locks Studio, Algiers, Algeria (contact@samylocks.com). Commercial registration placeholders: RC / NIF / NIS / Art. (to be updated upon registration).",
+            "s2Title": "2. Data Collected & Purpose",
+            "s2Body": "We collect only your name, phone number, optional email, and shipping address solely to confirm appointments, fulfill deliveries, and respond to messages.",
+            "s3Title": "3. Data Retention & Security",
+            "s3Body": "Booking and order records are retained only as long as necessary (up to 24 months for client records; 180 days for security audit logs) and protected by encryption, access controls, and rate limiting.",
+            "s4Title": "4. Cross-Border Hosting Disclosure",
+            "s4Body": "To operate this website reliably, technical infrastructure is hosted on cloud providers outside Algeria (MongoDB Atlas, Vercel, Netlify, Cloudinary). Any commercial processing must remain aligned with ANPDP requirements.",
+            "s5Title": "5. Your Rights (Access, Rectification, Deletion)",
+            "s5Body": "Under Law 18-07, you may request access, correction, or deletion of your personal data at any time through our Contact page or contact@samylocks.com."
         },
         "terms": {
-            "title": "Terms of Service",
+            "title": "Terms of Service (Law 18-05)",
             "updated": "Last updated: 2026",
-            "intro": "By booking an appointment or ordering products from Samy Locks, you agree to the terms below.",
-            "s1Title": "1. Appointments & Scheduling",
-            "s1Body": "All bookings are subject to confirmation. Please notify us at least 24 hours ahead if you need to reschedule.",
-            "s2Title": "2. Product Orders & Delivery",
-            "s2Body": "Orders are fulfilled with cash on delivery across Algeria. Unopened items in original condition may be exchanged within 7 days.",
-            "s3Title": "3. Studio Etiquette",
-            "s3Body": "We strive to maintain a calm, hygienic, and respectful environment for every guest and stylist."
-        }
+            "intro": "These terms govern online bookings and product orders on Samy Locks in line with Algerian Law No. 18-05 on electronic commerce.",
+            "s1Title": "1. Merchant Identification",
+            "s1Body": "Samy Locks Studio — Algiers, Algeria · Email: contact@samylocks.com · Phone: +213 555 123 456. Legal placeholders: RC [PENDING] · NIF [PENDING] · NIS [PENDING].",
+            "s2Title": "2. Appointments & Cancellation",
+            "s2Body": "Online bookings are requests subject to studio confirmation. Please notify us at least 24 hours in advance to reschedule or cancel.",
+            "s3Title": "3. Pricing, Payment & Delivery",
+            "s3Body": "All prices are displayed in Algerian Dinars (DZD). Orders are settled via Cash on Delivery; applicable wilaya shipping fees are confirmed by phone prior to dispatch.",
+            "s4Title": "4. Returns & Exchanges",
+            "s4Body": "Unopened hair care products in original condition may be exchanged or returned within 7 days of delivery by contacting our studio."
+        },
+        "consentPrefix": "I accept the",
+        "consentAnd": "and",
+        "cookieNotice": "We use essential local storage (cart, language) and secure auth cookies to run this site properly. Learn more in our",
+        "cookieAccept": "Got it",
+        "codTitle": "Cash on Delivery (DZD)",
+        "codDesc": "Delivery fees vary by wilaya and are confirmed by phone before dispatch. Unopened items can be exchanged within 7 days."
     }
 }

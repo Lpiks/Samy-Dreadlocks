@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Mail, Phone, MapPin, Send, Clock, Calendar } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import api from '../utils/api';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 
 const Contact = () => {
     const { t } = useTranslation();
@@ -13,6 +14,7 @@ const Contact = () => {
         message: ''
     });
     const [status, setStatus] = useState(null);
+    const [consent, setConsent] = useState(false);
     const [schedule, setSchedule] = useState([]);
     const [loadingSchedule, setLoadingSchedule] = useState(true);
 
@@ -127,6 +129,8 @@ const Contact = () => {
                                     ></textarea>
                                     <label>{t('contact.form.message')}</label>
                                 </div>
+
+                                <ConsentCheckbox checked={consent} onChange={setConsent} id="contact-consent" />
 
                                 <button type="submit" className="btn-primary btn-block">
                                     <Send size={18} style={{ marginRight: '8px' }} />

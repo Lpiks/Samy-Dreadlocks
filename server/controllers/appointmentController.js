@@ -1,6 +1,7 @@
 const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
 const jwt = require('jsonwebtoken');
+const { logEvent } = require('../utils/auditLogger');
 
 // Helper to parse duration string to minutes
 const parseDuration = (durationStr) => {
@@ -79,6 +80,14 @@ exports.updateStatus = async (req, res) => {
 
         appointment.status = req.body.status;
         const updatedAppointment = await appointment.save();
+        logEvent({
+            req,
+            action: 'APPOINTMENT_STATUS_UPDATED',
+            category: 'appointment',
+            actor: req.user?.username || 'admin',
+            targetId: appointment._id,
+            details: `Status changed to ${req.body.status}`
+        });
         res.json(updatedAppointment);
     } catch (error) {
         res.status(400).json({ message: error.message });
@@ -170,6 +179,14 @@ exports.createAppointment = async (req, res) => {
 
         const appointment = new Appointment(appointmentData);
         const savedAppointment = await appointment.save();
+        logEvent({
+            req,
+            action: 'APPOINTMENT_CREATED',
+            category: 'appointment',
+            actor: req.body.name || 'guest',
+            targetId: savedAppointment._id,
+            details: `Consent accepted; service: ${requestedService.name}`
+        });
         res.status(201).json(savedAppointment);
     } catch (error) {
         res.status(400).json({ message: error.message });

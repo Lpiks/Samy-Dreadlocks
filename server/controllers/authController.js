@@ -2,6 +2,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { loginValidation } = require('../utils/validation');
+const { logEvent } = require('../utils/auditLogger');
 
 // LOGIN
 exports.login = async (req, res) => {
@@ -13,11 +14,17 @@ exports.login = async (req, res) => {
 
         // Check user
         const user = await User.findOne({ username });
-        if (!user) return res.status(400).json({ message: 'User not found' });
+        if (!user) {
+            logEvent({ req, action: 'LOGIN_FAILED', category: 'auth', actor: username, details: 'Unknown username', status: 'warning' });
+            return res.status(400).json({ message: 'User not found' });
+        }
 
         // Check password
         const validPass = await bcrypt.compare(password, user.password);
-        if (!validPass) return res.status(400).json({ message: 'Invalid password' });
+        if (!validPass) {
+            logEvent({ req, action: 'LOGIN_FAILED', category: 'auth', actor: username, details: 'Invalid password', status: 'warning' });
+            return res.status(400).json({ message: 'Invalid password' });
+        }
 
         // Create token
         const token = jwt.sign(
@@ -34,6 +41,8 @@ exports.login = async (req, res) => {
             sameSite: isProd ? 'none' : 'lax',
             maxAge: 24 * 60 * 60 * 1000 // 1 day
         });
+
+        logEvent({ req, action: 'LOGIN_SUCCESS', category: 'auth', actor: user.username, targetId: user._id, details: `Role: ${user.role}`, status: 'success' });
 
         res.json({
             token,

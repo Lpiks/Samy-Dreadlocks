@@ -6,6 +6,7 @@ const Legal = ({ type = 'privacy' }) => {
     const { t } = useTranslation();
     const isPrivacy = type === 'privacy';
     const prefix = isPrivacy ? 'legal.privacy' : 'legal.terms';
+    const sections = isPrivacy ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
 
     return (
         <main className="editorial-page container">
@@ -14,18 +15,19 @@ const Legal = ({ type = 'privacy' }) => {
             </Helmet>
 
             <header className="page-header">
+                <span className="section-eyebrow">{isPrivacy ? 'Law 18-07 · ANPDP' : 'Law 18-05 · E-Commerce'}</span>
                 <h1>{t(`${prefix}.title`)}</h1>
                 <p>{t(`${prefix}.updated`)}</p>
             </header>
 
             <article className="legal-card">
                 <p>{t(`${prefix}.intro`)}</p>
-                <h2>{t(`${prefix}.s1Title`)}</h2>
-                <p>{t(`${prefix}.s1Body`)}</p>
-                <h2>{t(`${prefix}.s2Title`)}</h2>
-                <p>{t(`${prefix}.s2Body`)}</p>
-                <h2>{t(`${prefix}.s3Title`)}</h2>
-                <p>{t(`${prefix}.s3Body`)}</p>
+                {sections.map((num) => (
+                    <section key={num}>
+                        <h2>{t(`${prefix}.s${num}Title`)}</h2>
+                        <p>{t(`${prefix}.s${num}Body`)}</p>
+                    </section>
+                ))}
             </article>
         </main>
     );

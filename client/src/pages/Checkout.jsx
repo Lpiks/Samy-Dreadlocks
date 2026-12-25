@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
-import { ShoppingBag, Package, Trash2 } from 'lucide-react';
+import { ShoppingBag, Package, Trash2, Truck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 import './Checkout.css';
 
 const CartThumb = ({ src, alt }) => {
@@ -37,6 +38,7 @@ const Checkout = () => {
         address: ''
     });
     const [loading, setLoading] = useState(false);
+    const [consent, setConsent] = useState(false);
 
     useEffect(() => {
         const items = JSON.parse(localStorage.getItem('cartItems') || '[]');
@@ -189,6 +191,16 @@ const Checkout = () => {
                                 rows="3"
                             />
                         </div>
+
+                        <div className="cod-notice-box">
+                            <Truck size={18} color="#d4a373" style={{ flexShrink: 0 }} />
+                            <div>
+                                <strong>{t('legal.codTitle')}</strong>
+                                <span>{t('legal.codDesc')}</span>
+                            </div>
+                        </div>
+
+                        <ConsentCheckbox checked={consent} onChange={setConsent} id="checkout-consent" />
 
                         <button type="submit" className="btn-place-order" disabled={loading}>
                             {loading ? t('checkout.processing') : t('checkout.placeOrder')}

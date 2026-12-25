@@ -10,6 +10,7 @@ import {
     Image as ImageIcon,
     Tag,
     Clock,
+    ShieldCheck,
     TrendingUp,
     ExternalLink,
     RefreshCw,
@@ -118,7 +119,8 @@ const AdminDashboard = () => {
         { title: 'Categories', desc: 'Organize shop filters', path: `${ADMIN_PATH}/categories`, icon: Tag, badge: null },
         { title: 'Gallery', desc: 'Upload studio portfolio', path: `${ADMIN_PATH}/gallery`, icon: ImageIcon, badge: null },
         { title: 'Messages', desc: 'Client inquiries', path: `${ADMIN_PATH}/messages`, icon: MessageSquare, badge: data.pendingMessages || null },
-        { title: 'Schedule', desc: 'Opening hours & days', path: `${ADMIN_PATH}/settings`, icon: Clock, badge: null }
+        { title: 'Schedule', desc: 'Opening hours & days', path: `${ADMIN_PATH}/settings`, icon: Clock, badge: null },
+        { title: 'Audit Logs', desc: 'Security & Law 18-07 trail', path: `${ADMIN_PATH}/logs`, icon: ShieldCheck, badge: null }
     ];
 
     const todayLabel = new Date().toLocaleDateString(undefined, {

@@ -74,6 +74,7 @@ const AdminNavbar = () => {
                 <Link to={`${ADMIN_PATH}/clients`} className={`admin-nav-link ${isActive(`${ADMIN_PATH}/clients`)}`} onClick={closeMenu}>Clients</Link>
                 <Link to={`${ADMIN_PATH}/gallery`} className={`admin-nav-link ${isActive(`${ADMIN_PATH}/gallery`)}`} onClick={closeMenu}>Gallery</Link>
                 <Link to={`${ADMIN_PATH}/messages`} className={`admin-nav-link ${isActive(`${ADMIN_PATH}/messages`)}`} onClick={closeMenu}>Messages</Link>
+                <Link to={`${ADMIN_PATH}/logs`} className={`admin-nav-link ${isActive(`${ADMIN_PATH}/logs`)}`} onClick={closeMenu}>Logs</Link>
                 <button onClick={() => { handleLogout(); closeMenu(); }} className="logout-btn">
                     Logout
                 </button>

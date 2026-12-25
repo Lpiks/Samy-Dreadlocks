@@ -7,6 +7,7 @@ import Footer from './components/Footer';
 import AdminNavbar from './components/AdminNavbar';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from './components/ProtectedRoute';
+import CookieBanner from './components/CookieBanner';
 import './styles/editorial.css';
 import './styles/admin.css';
 
@@ -37,6 +38,7 @@ const AdminCategories = lazy(() => import('./pages/admin/Categories'));
 const AdminMessages = lazy(() => import('./pages/admin/Messages'));
 const AdminSettings = lazy(() => import('./pages/admin/Settings'));
 const AdminClients = lazy(() => import('./pages/admin/Clients'));
+const AdminLogs = lazy(() => import('./pages/admin/Logs'));
 
 const PageLoader = () => (
     <div className="route-loader">
@@ -90,12 +92,14 @@ function AppContent() {
                     <Route path={`${ADMIN_PATH}/categories`} element={<ProtectedRoute adminPath={ADMIN_PATH}><AdminCategories /></ProtectedRoute>} />
                     <Route path={`${ADMIN_PATH}/messages`} element={<ProtectedRoute adminPath={ADMIN_PATH}><AdminMessages /></ProtectedRoute>} />
                     <Route path={`${ADMIN_PATH}/settings`} element={<ProtectedRoute adminPath={ADMIN_PATH}><AdminSettings /></ProtectedRoute>} />
+                    <Route path={`${ADMIN_PATH}/logs`} element={<ProtectedRoute adminPath={ADMIN_PATH}><AdminLogs /></ProtectedRoute>} />
 
                     {/* 404 Route - Must be last */}
                     <Route path="*" element={<NotFound />} />
                 </Routes>
             </Suspense>
             {!isAdminRoute && <Footer />}
+            {!isAdminRoute && <CookieBanner />}
         </div>
     );
 }

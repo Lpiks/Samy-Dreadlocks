@@ -257,26 +257,38 @@
     },
     "legal": {
         "privacy": {
-            "title": "Politique de Confidentialité",
+            "title": "Politique de Confidentialité (Loi 18-07)",
             "updated": "Dernière mise à jour : 2026",
-            "intro": "Samy Locks respecte votre vie privée et collecte uniquement les informations nécessaires.",
-            "s1Title": "1. Données collectées",
-            "s1Body": "Nous enregistrons votre nom, téléphone, email optionnel et adresse de livraison.",
-            "s2Title": "2. Utilisation",
-            "s2Body": "Vos données servent uniquement à confirmer vos rendez-vous et livrer vos commandes.",
-            "s3Title": "3. Vos droits",
-            "s3Body": "Vous pouvez demander la modification ou suppression de vos données via la page Contact."
+            "intro": "Samy Locks protège vos données personnelles conformément à la loi algérienne n° 18-07 du 10 juin 2018 relative à la protection des personnes physiques dans le traitement des données à caractère personnel.",
+            "s1Title": "1. Responsable du traitement",
+            "s1Body": "Samy Locks Studio, Alger, Algérie (contact@samylocks.com). Références légales : RC / NIF / NIS / Art. (à compléter lors de l'enregistrement).",
+            "s2Title": "2. Données collectées & Finalité",
+            "s2Body": "Nous collectons uniquement votre nom, téléphone, email optionnel et adresse pour confirmer vos rendez-vous, livrer vos commandes et répondre à vos messages.",
+            "s3Title": "3. Conservation & Sécurité",
+            "s3Body": "Les données sont conservées uniquement le temps nécessaire (jusqu'à 24 mois pour les dossiers clients ; 180 jours pour les journaux d'audit de sécurité) et protégées par chiffrement et contrôle d'accès.",
+            "s4Title": "4. Hébergement & Transfert hors Algérie",
+            "s4Body": "L'infrastructure technique repose sur des hébergeurs cloud (MongoDB Atlas, Vercel, Netlify, Cloudinary) situés hors d'Algérie, conformément aux démarches requises auprès de l'ANPDP.",
+            "s5Title": "5. Vos droits",
+            "s5Body": "Conformément à la loi 18-07, vous pouvez demander l'accès, la rectification ou la suppression de vos données via la page Contact ou contact@samylocks.com."
         },
         "terms": {
-            "title": "Conditions d'Utilisation",
+            "title": "Conditions d'Utilisation (Loi 18-05)",
             "updated": "Dernière mise à jour : 2026",
-            "intro": "En réservant ou commandant chez Samy Locks, vous acceptez les conditions suivantes.",
-            "s1Title": "1. Réservations",
-            "s1Body": "Tout rendez-vous est soumis à confirmation. Merci de prévenir 24h avant toute annulation.",
-            "s2Title": "2. Commandes & Livraison",
-            "s2Body": "Paiement à la livraison en Algérie. Échange possible sous 7 jours pour produit non ouvert.",
-            "s3Title": "3. Respect du studio",
-            "s3Body": "Nous garantissons un espace calme, hygiénique et respectueux pour tous."
-        }
+            "intro": "Ces conditions encadrent les réservations et commandes sur Samy Locks selon la loi algérienne n° 18-05 relative au commerce électronique.",
+            "s1Title": "1. Identification du vendeur",
+            "s1Body": "Samy Locks Studio — Alger, Algérie · Email : contact@samylocks.com · Tél : +213 555 123 456. RC [À COMPLÉTER] · NIF [À COMPLÉTER] · NIS [À COMPLÉTER].",
+            "s2Title": "2. Rendez-vous & Annulation",
+            "s2Body": "Toute réservation en ligne est soumise à confirmation. Merci de prévenir au moins 24h à l'avance en cas de report ou d'annulation.",
+            "s3Title": "3. Prix, Paiement & Livraison",
+            "s3Body": "Tous les prix sont affichés en Dinars Algériens (DZD). Le règlement se fait à la livraison ; les frais de livraison par wilaya sont confirmés par téléphone avant expédition.",
+            "s4Title": "4. Retours & Échanges",
+            "s4Body": "Les produits non ouverts dans leur état d'origine peuvent être échangés ou retournés sous 7 jours après réception."
+        },
+        "consentPrefix": "J'accepte la",
+        "consentAnd": "et les",
+        "cookieNotice": "Nous utilisons le stockage local essentiel (panier, langue) et des cookies d'authentification sécurisés. En savoir plus dans notre",
+        "cookieAccept": "Compris",
+        "codTitle": "Paiement à la livraison (DZD)",
+        "codDesc": "Les frais de livraison varient selon la wilaya et sont confirmés par téléphone avant l'expédition. Échange possible sous 7 jours pour produit non ouvert."
     }
 }

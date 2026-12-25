@@ -55,6 +55,7 @@ app.use('/api/gallery', require('./routes/gallery'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/settings', require('./routes/settings'));
+app.use('/api/logs', require('./routes/logs'));
 
 app.get('/', (req, res) => {
   res.send('Samy Locks API is running');
