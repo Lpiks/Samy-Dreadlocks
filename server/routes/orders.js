@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const Joi = require('joi');
 const rateLimit = require('express-rate-limit');
 const { logEvent } = require('../utils/auditLogger');
+const verifyAdmin = require('../middleware/verifyAdmin');
 
 // Rate limiter: maximum 5 orders per hour per IP
 const orderLimiter = rateLimit({
@@ -22,25 +24,48 @@ const orderSchema = Joi.object({
     address: Joi.string().min(5).max(200).required(),
     items: Joi.array().items(
         Joi.object({
-            product: Joi.string().required(), // Product ID
-            quantity: Joi.number().integer().min(1).default(1)
+            product: Joi.string().hex().length(24).required(), // MongoDB ObjectId
+            quantity: Joi.number().integer().min(1).max(50).default(1)
         })
-    ).min(1).required(),
-    totalAmount: Joi.number().min(0).required()
+    ).min(1).max(30).required(),
+    totalAmount: Joi.number().min(0).optional() // Ignored server-side; recomputed from DB
 });
 
-const verifyToken = require('../middleware/verifyToken');
-
-// POST /api/orders - Create a new order
+// POST /api/orders - Create a new order (Server recalculates totalAmount from DB)
 router.post('/', orderLimiter, async (req, res) => {
     try {
-        // Validate request body
         const { error, value } = orderSchema.validate(req.body);
         if (error) {
             return res.status(400).json({ message: error.details[0].message });
         }
 
-        const newOrder = new Order(value);
+        // Fetch authoritative product prices from MongoDB
+        const productIds = value.items.map((item) => item.product);
+        const dbProducts = await Product.find({ _id: { $in: productIds } }).lean();
+        const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
+
+        let serverTotal = 0;
+        const verifiedItems = [];
+
+        for (const item of value.items) {
+            const dbProduct = productMap.get(String(item.product));
+            if (!dbProduct) {
+                return res.status(400).json({ message: 'One or more products no longer exist.' });
+            }
+            if (!dbProduct.inStock) {
+                return res.status(400).json({ message: `"${dbProduct.name}" is currently out of stock.` });
+            }
+            serverTotal += Number(dbProduct.price) * item.quantity;
+            verifiedItems.push({ product: dbProduct._id, quantity: item.quantity });
+        }
+
+        const newOrder = new Order({
+            customerName: value.customerName,
+            phone: value.phone,
+            address: value.address,
+            items: verifiedItems,
+            totalAmount: Number(serverTotal.toFixed(2))
+        });
         const savedOrder = await newOrder.save();
 
         logEvent({
@@ -49,7 +74,7 @@ router.post('/', orderLimiter, async (req, res) => {
             category: 'order',
             actor: value.customerName || 'customer',
             targetId: savedOrder._id,
-            details: `Total: ${value.totalAmount} DZD (${value.items.length} item(s))`
+            details: `Verified Total: ${savedOrder.totalAmount} DZD (${verifiedItems.length} item(s))`
         });
 
         res.status(201).json(savedOrder);
@@ -71,11 +96,11 @@ router.get('/track', trackLimiter, async (req, res) => {
     try {
         const rawPhone = String(req.query.phone || '').trim();
         const digits = rawPhone.replace(/\D/g, '');
-        if (digits.length < 8) {
+        if (!/^\d{8,15}$/.test(digits)) {
             return res.status(400).json({ message: 'Please provide a valid phone number' });
         }
         const suffix = digits.slice(-9);
-        const orders = await Order.find({ phone: { $regex: suffix + '$' } })
+        const orders = await Order.find({ phone: { $regex: `${suffix}$` } })
             .populate('items.product', 'name image price')
             .sort({ createdAt: -1 })
             .limit(10)
@@ -88,7 +113,7 @@ router.get('/track', trackLimiter, async (req, res) => {
 });
 
 // GET /api/orders - Get all orders (Admin only)
-router.get('/', verifyToken, async (req, res) => {
+router.get('/', verifyAdmin, async (req, res) => {
     try {
         const orders = await Order.find()
             .populate('items.product', 'name image price')
@@ -101,7 +126,7 @@ router.get('/', verifyToken, async (req, res) => {
 });
 
 // PUT /api/orders/:id/status - Update order status (Admin only)
-router.put('/:id/status', verifyToken, async (req, res) => {
+router.put('/:id/status', verifyAdmin, async (req, res) => {
     try {
         const { status } = req.body;
         if (!['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'].includes(status)) {

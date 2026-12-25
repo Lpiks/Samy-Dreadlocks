@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const Message = require('../models/Message');
-const verify = require('../middleware/verifyToken');
+const verifyAdmin = require('../middleware/verifyAdmin');
 const rateLimit = require('express-rate-limit');
 
 // Rate limiter: maximum 3 messages per hour per IP
@@ -47,7 +47,7 @@ router.post('/', messageLimiter, async (req, res) => {
 });
 
 // GET - Get pending message count (Admin only)
-router.get('/pending-count', verify, async (req, res) => {
+router.get('/pending-count', verifyAdmin, async (req, res) => {
     try {
         const count = await Message.countDocuments({ status: 'pending' });
         res.json({ count });
@@ -57,7 +57,7 @@ router.get('/pending-count', verify, async (req, res) => {
 });
 
 // GET - Get all messages (Admin only)
-router.get('/', verify, async (req, res) => {
+router.get('/', verifyAdmin, async (req, res) => {
     try {
         const messages = await Message.find().sort({ date: -1 });
         res.json(messages);
@@ -67,11 +67,15 @@ router.get('/', verify, async (req, res) => {
 });
 
 // PATCH - Update message status (Admin only)
-router.patch('/:id/status', verify, async (req, res) => {
+router.patch('/:id/status', verifyAdmin, async (req, res) => {
     try {
+        const { status } = req.body;
+        if (!['pending', 'responded'].includes(status)) {
+            return res.status(400).json({ message: 'Invalid status value' });
+        }
         const message = await Message.findByIdAndUpdate(
             req.params.id,
-            { status: req.body.status },
+            { status },
             { new: true }
         );
         if (!message) return res.status(404).send("Message not found");
@@ -82,7 +86,7 @@ router.patch('/:id/status', verify, async (req, res) => {
 });
 
 // DELETE - Delete a message (Admin only)
-router.delete('/:id', verify, async (req, res) => {
+router.delete('/:id', verifyAdmin, async (req, res) => {
     try {
         const removedMessage = await Message.findByIdAndDelete(req.params.id);
         if (!removedMessage) return res.status(404).send("Message not found");

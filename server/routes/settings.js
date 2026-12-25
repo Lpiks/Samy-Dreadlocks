@@ -48,6 +48,14 @@ router.put('/schedule/:dayOfWeek', verifyAdmin, async (req, res) => {
         }
 
         const { isOpen, openTime, closeTime } = req.body;
+        const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+        if (typeof isOpen !== 'boolean') {
+            return res.status(400).json({ message: 'isOpen must be a boolean' });
+        }
+        if (!timeRegex.test(openTime) || !timeRegex.test(closeTime)) {
+            return res.status(400).json({ message: 'Invalid time format (expected HH:MM)' });
+        }
 
         const updatedSetting = await Setting.findOneAndUpdate(
             { dayOfWeek: day },

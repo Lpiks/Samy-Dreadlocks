@@ -99,11 +99,11 @@ exports.trackAppointments = async (req, res) => {
     try {
         const rawPhone = String(req.query.phone || '').trim();
         const digits = rawPhone.replace(/\D/g, '');
-        if (digits.length < 8) {
+        if (!/^\d{8,15}$/.test(digits)) {
             return res.status(400).json({ message: 'Please provide a valid phone number' });
         }
         const suffix = digits.slice(-9);
-        const appointments = await Appointment.find({ 'guest.phone': { $regex: suffix + '$' } })
+        const appointments = await Appointment.find({ 'guest.phone': { $regex: `${suffix}$` } })
             .populate('service', 'name price duration')
             .sort({ date: -1 })
             .limit(10)
