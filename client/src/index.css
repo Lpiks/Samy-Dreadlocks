@@ -1,22 +1,57 @@
-@import url('https://fonts.googleapis.com/css2?family=Calistoga&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Calistoga&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
     --primary: #d4a373;
+    --primary-soft: rgba(212, 163, 115, 0.14);
     --secondary: #faedcd;
-    --dark: #1f1f1f;
+    --dark: #161616;
+    --surface: #1f1f1f;
+    --surface-elevated: #262626;
+    --border-subtle: rgba(212, 163, 115, 0.18);
     --light: #fefae0;
+    --muted: rgba(254, 250, 224, 0.72);
     --accent: #e9edc9;
-    --font-main: 'Calistoga', cursive;
+    --font-heading: 'Calistoga', 'Cairo', serif;
+    --font-body: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+    --font-main: var(--font-heading);
     --transition: all 0.3s ease;
+}
+
+html,
+body {
+    scrollbar-gutter: stable;
 }
 
 body {
     background-color: var(--dark);
     color: var(--light);
     margin: 0;
-    font-family: var(--font-main);
+    font-family: var(--font-body);
     font-weight: 400;
     font-style: normal;
+    line-height: 1.6;
+}
+
+body[dir="rtl"] {
+    font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.logo {
+    font-family: var(--font-heading);
+    letter-spacing: 0.01em;
+}
+
+body[dir="rtl"] h1,
+body[dir="rtl"] h2,
+body[dir="rtl"] h3,
+body[dir="rtl"] h4,
+body[dir="rtl"] .logo {
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
 }
 
 *,
@@ -25,8 +60,55 @@ body {
     box-sizing: border-box;
 }
 
-button {
-    cursor: pointer;
+button,
+a,
+select,
+summary,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+input[type="submit"],
+input[type="button"] {
+    cursor: pointer !important;
+}
+
+:disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed !important;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* Quiet Luxury slim scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(212, 163, 115, 0.35);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 163, 115, 0.6);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
 }
 
 .container {

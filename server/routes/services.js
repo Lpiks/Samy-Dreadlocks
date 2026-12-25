@@ -5,6 +5,9 @@ const verifyAdmin = require('../middleware/verifyAdmin');
 // Get all services
 router.get('/', serviceController.getAllServices);
 
+// Get single service
+router.get('/:id', serviceController.getServiceById);
+
 // Create service (Admin only)
 router.post('/', verifyAdmin, serviceController.createService);
 

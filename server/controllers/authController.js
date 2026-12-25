@@ -26,11 +26,12 @@ exports.login = async (req, res) => {
             { expiresIn: '1d' } // Critical: Token expires in 1 day
         );
         
-        // Send token as HttpOnly cookie
+        // Send token as HttpOnly cookie (SameSite=None + Secure required for Netlify <-> Vercel)
+        const isProd = process.env.NODE_ENV === 'production';
         res.cookie('token', token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            secure: isProd,
+            sameSite: isProd ? 'none' : 'lax',
             maxAge: 24 * 60 * 60 * 1000 // 1 day
         });
 

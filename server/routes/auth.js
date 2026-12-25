@@ -20,7 +20,13 @@ router.get('/verify', verifyToken, (req, res) => {
 
 // Logout (clear the cookie)
 router.post('/logout', (req, res) => {
-    res.cookie('token', '', { maxAge: 0, httpOnly: true });
+    const isProd = process.env.NODE_ENV === 'production';
+    res.cookie('token', '', {
+        maxAge: 0,
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? 'none' : 'lax'
+    });
     res.json({ message: 'Logged out successfully' });
 });
 

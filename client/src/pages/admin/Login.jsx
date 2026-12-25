@@ -18,7 +18,11 @@ const AdminLogin = () => {
             // The backend sets the HttpOnly cookie automatically now.
             navigate(`${import.meta.env.VITE_ADMIN_PATH}/dashboard`);
         } catch (err) {
-            setError('Invalid Credentials');
+            if (!err.response) {
+                setError('Cannot reach the server. Please make sure the backend is running.');
+            } else {
+                setError(err.response?.data?.message || 'Invalid Credentials');
+            }
         }
     };
 

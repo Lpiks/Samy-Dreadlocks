@@ -18,8 +18,18 @@ router.get('/', verify, appointmentController.getAppointments);
 // Get pending appointment count (Admin)
 router.get('/pending-count', verifyAdmin, appointmentController.getPendingCount);
 
+// Rate limiter for tracking lookups
+const trackLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 25,
+    message: 'Too many lookup requests, please try again shortly'
+});
+
 // Get availability for a specific date (Public)
 router.get('/availability', appointmentController.getAvailability);
+
+// Track guest appointments by phone (Public)
+router.get('/track', trackLimiter, appointmentController.trackAppointments);
 
 // Update appointment status (Admin only)
 router.patch('/:id/status', verifyAdmin, appointmentController.updateStatus);

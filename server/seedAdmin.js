@@ -33,7 +33,7 @@ const seedAdmin = async () => {
         });
 
         await newAdmin.save();
-        console.log(`Admin created successfully with username: ${username} and password: ${password}`); // Log password only for initial setup (or valid concern) - maybe better not to log plain text password in production, but for a dev tool OK.
+        console.log(`Admin created successfully with username: ${username}`);
 
         process.exit(0);
     } catch (error) {

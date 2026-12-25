@@ -1,334 +1,326 @@
-import React, { useState, useEffect } from "react";
-import api from "../../utils/api";
-import toast from "react-hot-toast";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-import "./Appointments.css";
+import React, { useState, useEffect } from 'react';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+import { Calendar, Check, X, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../utils/api';
 
 const AdminAppointments = () => {
-  const [appointments, setAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  
-  const [filterType, setFilterType] = useState('today'); // 'all', 'today', 'tomorrow', 'custom'
-  const [filterMode, setFilterMode] = useState('scheduled'); // 'scheduled' or 'created'
-  
-  const [dateFilter, setDateFilter] = useState(new Date());
-  const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [appointments, setAppointments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [filterType, setFilterType] = useState('all');
+    const [filterMode, setFilterMode] = useState('scheduled');
+    const [dateFilter, setDateFilter] = useState(new Date());
+    const [selectedAppointment, setSelectedAppointment] = useState(null);
 
-  useEffect(() => {
-    fetchAppointments();
-    
-    // Auto-refresh interval has been completely removed to prevent
-    // spamming the backend and triggering 429 Too Many Requests errors.
-  }, []);
+    const fetchAppointments = async () => {
+        try {
+            const res = await api.get('/api/appointments');
+            const sorted = (Array.isArray(res.data) ? res.data : []).sort(
+                (a, b) => new Date(b.date) - new Date(a.date)
+            );
+            setAppointments(sorted);
+        } catch (err) {
+            console.error(err);
+            setError(err.response?.data?.message || err.message || 'Failed to fetch appointments');
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const fetchAppointments = async () => {
-    try {
-      const res = await api.get("/api/appointments");
-      const sorted = res.data.sort(
-        (a, b) => new Date(b.date) - new Date(a.date),
-      );
-      setAppointments(sorted);
-      setLoading(false);
-    } catch (err) {
-      console.error(err);
-      const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to fetch appointments";
-      setError(`Error: ${errorMessage}`);
-      setLoading(false);
-    }
-  };
+    useEffect(() => {
+        fetchAppointments();
+    }, []);
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleString();
-  };
+    const updateStatus = async (id, status) => {
+        try {
+            await api.patch(`/api/appointments/${id}/status`, { status });
+            setAppointments((prev) => prev.map((a) => (a._id === id ? { ...a, status } : a)));
+            if (selectedAppointment && selectedAppointment._id === id) {
+                setSelectedAppointment((prev) => ({ ...prev, status }));
+            }
+            toast.success(`Appointment marked as ${status}`);
+            window.dispatchEvent(new Event('appointmentStatusChanged'));
+        } catch (err) {
+            console.error('Failed to update status', err);
+            toast.error('Failed to update status');
+        }
+    };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "confirmed":
-        return "#28a745";
-      case "pending":
-        return "#ffc107";
-      case "cancelled":
-        return "#dc3545";
-      case "completed":
-        return "#17a2b8";
-      default:
-        return "#fff";
-    }
-  };
+    const filteredAppointments = appointments.filter((apt) => {
+        if (filterType === 'all') return true;
+        const targetAptDate = filterMode === 'created' ? apt.createdAt : apt.date;
+        const aptDate = new Date(targetAptDate);
 
-  const updateStatus = async (id, status) => {
-    try {
-      await api.patch(`/api/appointments/${id}/status`, { status });
-      fetchAppointments(); // Refresh list
-      toast.success(`Appoinment status updated to ${status}`);
-      // Dispatch event to update navbar badge immediately
-      window.dispatchEvent(new Event("appointmentStatusChanged"));
-    } catch (err) {
-      console.error("Failed to update status", err);
-      toast.error("Failed to update status");
-    }
-  };
+        if (filterType === 'custom') {
+            if (!dateFilter) return true;
+            return (
+                aptDate.getFullYear() === dateFilter.getFullYear() &&
+                aptDate.getMonth() === dateFilter.getMonth() &&
+                aptDate.getDate() === dateFilter.getDate()
+            );
+        }
 
-  if (loading) return <div className="loading-container">Loading...</div>;
-  if (error) return <div className="error-container">{error}</div>;
+        const targetDate = new Date();
+        if (filterType === 'tomorrow') targetDate.setDate(targetDate.getDate() + 1);
+        return (
+            aptDate.getFullYear() === targetDate.getFullYear() &&
+            aptDate.getMonth() === targetDate.getMonth() &&
+            aptDate.getDate() === targetDate.getDate()
+        );
+    });
 
-  const filteredAppointments = appointments.filter((apt) => {
-    if (filterType === 'all') return true;
+    const pendingCount = appointments.filter((a) => a.status === 'pending').length;
+    const confirmedCount = appointments.filter((a) => a.status === 'confirmed').length;
+    const cancelledCount = appointments.filter((a) => a.status === 'cancelled').length;
 
-    // Use either the scheduled date (apt.date) or the creation date (apt.createdAt)
-    const targetAptDate = filterMode === 'created' ? apt.createdAt : apt.date;
-    const aptDate = new Date(targetAptDate);
-
-    if (filterType === 'custom') {
-      if (!dateFilter) return true;
-      return (
-        aptDate.getFullYear() === dateFilter.getFullYear() &&
-        aptDate.getMonth() === dateFilter.getMonth() &&
-        aptDate.getDate() === dateFilter.getDate()
-      );
-    }
-    
-    const targetDate = new Date();
-    if (filterType === 'tomorrow') {
-        targetDate.setDate(targetDate.getDate() + 1);
-    }
+    if (loading) return <div className="adm-loading"><div className="loader"></div></div>;
+    if (error) return <div className="adm-page"><div className="adm-empty"><h3>Error</h3><p>{error}</p></div></div>;
 
     return (
-      aptDate.getFullYear() === targetDate.getFullYear() &&
-      aptDate.getMonth() === targetDate.getMonth() &&
-      aptDate.getDate() === targetDate.getDate()
-    );
-  });
+        <div className="adm-page">
+            <header className="adm-header">
+                <div>
+                    <span className="adm-eyebrow">Booking Queue</span>
+                    <h1 className="adm-title">Appointments</h1>
+                    <p className="adm-subtitle">Review incoming requests, confirm slots, and manage your calendar.</p>
+                </div>
+            </header>
 
-  return (
-    <div className="container admin-container">
-      <h1 className="page-title">Manage Appointments</h1>
+            <section className="adm-kpi-strip">
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon"><Calendar size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Total Bookings</span>
+                        <strong className="adm-kpi-value tabular-nums">{appointments.length}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon warn"><Clock size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Pending</span>
+                        <strong className="adm-kpi-value tabular-nums">{pendingCount}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon ok"><CheckCircle2 size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Confirmed</span>
+                        <strong className="adm-kpi-value tabular-nums">{confirmedCount}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon bad"><XCircle size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Cancelled</span>
+                        <strong className="adm-kpi-value tabular-nums">{cancelledCount}</strong>
+                    </div>
+                </div>
+            </section>
 
-      <div className="filters-wrapper">
-        <div className="filter-mode-toggle">
-            <span className="filter-mode-label">Filter By:</span>
-            <label className={`filter-mode-option ${filterMode === 'scheduled' ? 'active' : ''}`}>
-                <input 
-                    type="radio" 
-                    name="filterMode" 
-                    value="scheduled"
-                    checked={filterMode === 'scheduled'}
-                    onChange={() => setFilterMode('scheduled')}
-                />
-                Scheduled Date
-            </label>
-            <label className={`filter-mode-option ${filterMode === 'created' ? 'active' : ''}`}>
-                <input 
-                    type="radio" 
-                    name="filterMode" 
-                    value="created"
-                    checked={filterMode === 'created'}
-                    onChange={() => setFilterMode('created')}
-                />
-                Booking Date
-            </label>
-        </div>
+            <div className="adm-toolbar">
+                <div className="adm-tabs">
+                    {[
+                        { id: 'all', label: 'All' },
+                        { id: 'today', label: 'Today' },
+                        { id: 'tomorrow', label: 'Tomorrow' },
+                        { id: 'custom', label: 'Custom Date' }
+                    ].map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            className={`adm-tab ${filterType === tab.id ? 'active' : ''}`}
+                            onClick={() => setFilterType(tab.id)}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
 
-        <div className="filter-tabs">
-          <button 
-            className={`filter-tab ${filterType === 'today' ? 'active' : ''}`}
-            onClick={() => setFilterType('today')}
-          >
-            Today
-          </button>
-          <button 
-            className={`filter-tab ${filterType === 'tomorrow' ? 'active' : ''}`}
-            onClick={() => setFilterType('tomorrow')}
-          >
-            Tomorrow
-          </button>
-          <button 
-            className={`filter-tab ${filterType === 'all' ? 'active' : ''}`}
-            onClick={() => setFilterType('all')}
-          >
-            All Appointments
-          </button>
-          <button 
-            className={`filter-tab ${filterType === 'custom' ? 'active' : ''}`}
-            onClick={() => setFilterType('custom')}
-          >
-            Custom Date
-          </button>
-        </div>
-
-        {filterType === 'custom' && (
-          <div className="custom-date-picker">
-            <label>Select Date:</label>
-            <DatePicker
-              selected={dateFilter}
-              onChange={(date) => setDateFilter(date)}
-              dateFormat="dd/MM/yyyy"
-              className="admin-date-input"
-            />
-          </div>
-        )}
-      </div>
-
-      {filteredAppointments.length === 0 ? (
-        <div className="no-appointments-card">
-          <p>
-            {filterType === 'all' 
-              ? "No appointments found overall." 
-              : "No appointments found for the selected date."}
-          </p>
-        </div>
-      ) : (
-        <div className="table-container">
-          <table className="appointments-table">
-            <thead>
-              <tr>
-                <th>Client Name</th>
-                <th>Phone</th>
-                <th>Service</th>
-                <th>Date & Time</th>
-                <th>Status</th>
-                <th>Notes</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAppointments.map((apt) => (
-                <tr 
-                  key={apt._id} 
-                  onClick={() => setSelectedAppointment(apt)}
-                  className="appointment-table-row"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <td data-label="Client Name">
-                    {/* Show name from the booking form (guest.name), fallback to username */}
-                    {apt.guest?.name ||
-                      (apt.user ? apt.user.username : "Unknown")}
-                  </td>
-                  <td data-label="Phone">{apt.guest?.phone || "N/A"}</td>
-                  <td data-label="Service">
-                    {apt.service
-                      ? apt.service.name || "Unknown Service"
-                      : "Service Deleted"}
-                  </td>
-                  <td data-label="Date & Time">{formatDate(apt.date)}</td>
-                  <td data-label="Status">
-                    <span
-                      className="status-badge"
-                      style={{
-                        color: getStatusColor(apt.status),
-                        borderColor: getStatusColor(apt.status),
-                      }}
+                <div className="adm-tabs" style={{ marginLeft: 'auto' }}>
+                    <button
+                        type="button"
+                        className={`adm-tab ${filterMode === 'scheduled' ? 'active' : ''}`}
+                        onClick={() => setFilterMode('scheduled')}
                     >
-                      {apt.status}
-                    </span>
-                  </td>
-                  <td data-label="Notes">{apt.notes || "-"}</td>
-                  <td data-label="Actions">
-                    {apt.status === "pending" && (
-                      <div className="action-buttons">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); updateStatus(apt._id, "confirmed"); }}
-                          className="btn-icon btn-approve"
-                          title="Approve"
-                        >
-                          ✓
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); updateStatus(apt._id, "cancelled"); }}
-                          className="btn-icon btn-decline"
-                          title="Decline"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                        By Slot Date
+                    </button>
+                    <button
+                        type="button"
+                        className={`adm-tab ${filterMode === 'created' ? 'active' : ''}`}
+                        onClick={() => setFilterMode('created')}
+                    >
+                        By Created
+                    </button>
+                </div>
 
-      {selectedAppointment && (
-        <div className="modal-overlay" onClick={() => setSelectedAppointment(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelectedAppointment(null)}>&times;</button>
-            <h2 className="modal-title">Appointment Details</h2>
-            
-            <div className="modal-body">
-              <div className="detail-group">
-                <span className="detail-label">Client Name</span>
-                <span className="detail-value">{selectedAppointment.guest?.name || (selectedAppointment.user ? selectedAppointment.user.username : 'Unknown')}</span>
-              </div>
-              
-              <div className="detail-group">
-                <span className="detail-label">Phone</span>
-                <span className="detail-value">{selectedAppointment.guest?.phone || 'N/A'}</span>
-              </div>
-              
-              <div className="detail-group">
-                <span className="detail-label">Service</span>
-                <span className="detail-value">{selectedAppointment.service ? (selectedAppointment.service.name || 'Unknown Service') : 'Service Deleted'}</span>
-              </div>
-              
-              <div className="detail-group">
-                <span className="detail-label">Booking Date</span>
-                <span className="detail-value">{formatDate(selectedAppointment.createdAt)}</span>
-              </div>
-              
-              <div className="detail-group">
-                <span className="detail-label">Scheduled Date</span>
-                <span className="detail-value highlight-date">{formatDate(selectedAppointment.date)}</span>
-              </div>
-              
-              <div className="detail-group">
-                <span className="detail-label">Status</span>
-                <span 
-                  className="status-badge"
-                  style={{
-                    color: getStatusColor(selectedAppointment.status),
-                    borderColor: getStatusColor(selectedAppointment.status),
-                    margin: 0
-                  }}
-                >
-                  {selectedAppointment.status}
-                </span>
-              </div>
-              
-              <div className="detail-group full-width">
-                <span className="detail-label">Notes</span>
-                <p className="detail-notes">{selectedAppointment.notes || 'No notes provided.'}</p>
-              </div>
+                {filterType === 'custom' && (
+                    <DatePicker
+                        selected={dateFilter}
+                        onChange={(date) => setDateFilter(date)}
+                        dateFormat="dd/MM/yyyy"
+                        className="adm-date-input"
+                    />
+                )}
             </div>
 
-            {selectedAppointment.status === 'pending' && (
-              <div className="modal-actions">
-                <button 
-                  className="modal-btn approve-btn"
-                  onClick={() => { updateStatus(selectedAppointment._id, 'confirmed'); setSelectedAppointment(null); }}
-                >
-                  Approve Appointment
-                </button>
-                <button 
-                  className="modal-btn decline-btn"
-                  onClick={() => { updateStatus(selectedAppointment._id, 'cancelled'); setSelectedAppointment(null); }}
-                >
-                  Decline Appointment
-                </button>
-              </div>
+            {filteredAppointments.length === 0 ? (
+                <div className="adm-empty">
+                    <Calendar size={36} color="#d4a373" />
+                    <h3>No appointments found</h3>
+                    <p>{filterType === 'all' ? 'New bookings will appear here automatically.' : 'No bookings match the selected date filter.'}</p>
+                </div>
+            ) : (
+                <div className="adm-table-card">
+                    <table className="adm-table">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Service</th>
+                                <th>Date & Time</th>
+                                <th>Status</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredAppointments.map((apt) => {
+                                const clientName = apt.guest?.name || apt.user?.username || 'Unknown';
+                                return (
+                                    <tr
+                                        key={apt._id}
+                                        className="clickable"
+                                        onClick={() => setSelectedAppointment(apt)}
+                                    >
+                                        <td data-label="Client">
+                                            <div className="adm-user-row">
+                                                <span className="adm-avatar">{clientName.charAt(0).toUpperCase()}</span>
+                                                <div className="adm-cell-stack">
+                                                    <strong>{clientName}</strong>
+                                                    <span className="tabular-nums">{apt.guest?.phone || 'N/A'}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Service">
+                                            <span className="adm-tag">{apt.service?.name || 'Service Deleted'}</span>
+                                        </td>
+                                        <td data-label="Date & Time" className="tabular-nums">
+                                            {new Date(apt.date).toLocaleString()}
+                                        </td>
+                                        <td data-label="Status">
+                                            <span className={`adm-pill ${apt.status}`}>{apt.status}</span>
+                                        </td>
+                                        <td data-label="Notes">
+                                            <span style={{ color: 'var(--muted)', fontSize: '0.84rem' }}>
+                                                {apt.notes ? (apt.notes.length > 28 ? `${apt.notes.slice(0, 28)}…` : apt.notes) : '—'}
+                                            </span>
+                                        </td>
+                                        <td data-label="Actions">
+                                            {apt.status === 'pending' ? (
+                                                <div className="adm-row-actions">
+                                                    <button
+                                                        type="button"
+                                                        className="adm-icon-btn ok"
+                                                        title="Approve"
+                                                        onClick={(e) => { e.stopPropagation(); updateStatus(apt._id, 'confirmed'); }}
+                                                    >
+                                                        <Check size={16} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="adm-icon-btn bad"
+                                                        title="Decline"
+                                                        onClick={(e) => { e.stopPropagation(); updateStatus(apt._id, 'cancelled'); }}
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <span style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>—</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
             )}
-          </div>
-        </div>
-      )}
 
-    </div>
-  );
+            {selectedAppointment && (
+                <div className="adm-modal-overlay" onClick={() => setSelectedAppointment(null)}>
+                    <div className="adm-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="adm-modal-head">
+                            <h3>Appointment Details</h3>
+                            <button type="button" className="adm-icon-btn" onClick={() => setSelectedAppointment(null)}>
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="adm-detail-grid">
+                            <div className="adm-detail-box">
+                                <span>Client Name</span>
+                                <strong>{selectedAppointment.guest?.name || selectedAppointment.user?.username || 'Unknown'}</strong>
+                            </div>
+                            <div className="adm-detail-box">
+                                <span>Phone</span>
+                                <strong className="tabular-nums">{selectedAppointment.guest?.phone || 'N/A'}</strong>
+                            </div>
+                            <div className="adm-detail-box">
+                                <span>Service</span>
+                                <strong>{selectedAppointment.service?.name || 'Service Deleted'}</strong>
+                            </div>
+                            <div className="adm-detail-box">
+                                <span>Status</span>
+                                <span className={`adm-pill ${selectedAppointment.status}`}>{selectedAppointment.status}</span>
+                            </div>
+                            <div className="adm-detail-box">
+                                <span>Scheduled For</span>
+                                <strong className="tabular-nums" style={{ color: 'var(--primary)' }}>
+                                    {new Date(selectedAppointment.date).toLocaleString()}
+                                </strong>
+                            </div>
+                            <div className="adm-detail-box">
+                                <span>Booked On</span>
+                                <strong className="tabular-nums">{new Date(selectedAppointment.createdAt).toLocaleString()}</strong>
+                            </div>
+                            <div className="adm-detail-box full">
+                                <span>Notes</span>
+                                <strong style={{ fontWeight: 400, color: 'var(--muted)' }}>
+                                    {selectedAppointment.notes || 'No notes provided.'}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div className="adm-modal-foot">
+                            {selectedAppointment.status === 'pending' && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="adm-btn-danger"
+                                        onClick={() => updateStatus(selectedAppointment._id, 'cancelled')}
+                                    >
+                                        <X size={16} /> Decline
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="adm-btn-primary"
+                                        onClick={() => updateStatus(selectedAppointment._id, 'confirmed')}
+                                    >
+                                        <Check size={16} /> Approve
+                                    </button>
+                                </>
+                            )}
+                            <button type="button" className="adm-btn-ghost" onClick={() => setSelectedAppointment(null)}>
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
 };
 
 export default AdminAppointments;

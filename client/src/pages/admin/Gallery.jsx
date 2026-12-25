@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../utils/api';
 import { Plus, Trash2, X, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../../utils/api';
 import ImageUpload from '../../components/ImageUpload';
 import confirmToast from '../../utils/confirmToast';
-import './Gallery.css';
-import './Services.css'; // Reuse modal styles
 
 const AdminGallery = () => {
     const [images, setImages] = useState([]);
@@ -14,26 +12,25 @@ const AdminGallery = () => {
     const [newImageUrl, setNewImageUrl] = useState('');
 
     useEffect(() => {
+        const fetchImages = async () => {
+            try {
+                const res = await api.get('/api/gallery');
+                setImages(Array.isArray(res.data) ? res.data : []);
+            } catch (err) {
+                console.error(err);
+                toast.error('Failed to load gallery images');
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchImages();
     }, []);
-
-    const fetchImages = async () => {
-        try {
-            const res = await api.get('/api/gallery');
-            setImages(res.data);
-            setLoading(false);
-        } catch (err) {
-            console.error(err);
-            toast.error('Failed to load gallery images');
-            setLoading(false);
-        }
-    };
 
     const handleDelete = (id) => {
         confirmToast('Are you sure you want to delete this image?', async () => {
             try {
                 await api.delete(`/api/gallery/${id}`);
-                setImages(images.filter(img => img._id !== id));
+                setImages((prev) => prev.filter((img) => img._id !== id));
                 toast.success('Image deleted');
             } catch (err) {
                 console.error(err);
@@ -48,83 +45,79 @@ const AdminGallery = () => {
             toast.error('Please upload an image first');
             return;
         }
-
         try {
             const res = await api.post('/api/gallery', { imageUrl: newImageUrl });
-            setImages([res.data, ...images]);
+            setImages((prev) => [res.data, ...prev]);
             toast.success('Image added to gallery');
-            handleCloseModal();
+            setNewImageUrl('');
+            setShowModal(false);
         } catch (err) {
             console.error(err);
             toast.error('Failed to add image');
         }
     };
 
-    const handleCloseModal = () => {
-        setNewImageUrl('');
-        setShowModal(false);
-    };
+    if (loading) return <div className="adm-loading"><div className="loader"></div></div>;
 
     return (
-        <div className="container admin-container">
-            <div className="services-header">
-                <h1 className="title-no-margin">Manage Gallery</h1>
-                <button
-                    className="btn-primary btn-add-service"
-                    onClick={() => setShowModal(true)}
-                    title="Add Image"
-                >
-                    <Plus size={24} />
-                </button>
-            </div>
+        <div className="adm-page">
+            <header className="adm-header">
+                <div>
+                    <span className="adm-eyebrow">Studio Portfolio</span>
+                    <h1 className="adm-title">Gallery</h1>
+                    <p className="adm-subtitle">Upload and curate your latest transformations ({images.length} photos).</p>
+                </div>
+                <div className="adm-header-actions">
+                    <button type="button" className="adm-btn-primary" onClick={() => setShowModal(true)}>
+                        <Plus size={18} /> Add Image
+                    </button>
+                </div>
+            </header>
 
-            {loading ? (
-                <div className="loader"></div>
+            {images.length === 0 ? (
+                <div className="adm-empty">
+                    <ImageIcon size={40} color="#d4a373" />
+                    <h3>No images in gallery yet</h3>
+                    <p>Click "Add Image" to start building your portfolio.</p>
+                </div>
             ) : (
-                <div className="gallery-grid">
-                    {images.length === 0 ? (
-                        <div className="empty-state">
-                            <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
-                            <h3>No images in gallery yet</h3>
-                            <p>Click "Add Image" to start building your portfolio.</p>
+                <div className="adm-gallery-grid">
+                    {images.map((img) => (
+                        <div key={img._id} className="adm-gallery-tile">
+                            <img src={img.imageUrl} alt="Gallery item" loading="lazy" />
+                            <button
+                                type="button"
+                                className="adm-gallery-del"
+                                onClick={() => handleDelete(img._id)}
+                                title="Delete image"
+                                aria-label="Delete image"
+                            >
+                                <Trash2 size={16} />
+                            </button>
                         </div>
-                    ) : (
-                        images.map(img => (
-                            <div key={img._id} className="gallery-card">
-                                <img src={img.imageUrl} alt="Gallery item" className="gallery-image" />
-                                <div className="gallery-actions">
-                                    <button
-                                        className="btn-delete-image"
-                                        onClick={() => handleDelete(img._id)}
-                                        title="Delete Image"
-                                    >
-                                        <Trash2 size={20} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))
-                    )}
+                    ))}
                 </div>
             )}
 
             {showModal && (
-                <div className="modal-overlay">
-                    <div className="modal-content" style={{ maxWidth: '420px' }}>
-                        <div className="modal-header">
-                            <h2>Add New Image</h2>
-                            <button className="btn-close" onClick={handleCloseModal}><X size={24} /></button>
+                <div className="adm-modal-overlay" onClick={() => { setNewImageUrl(''); setShowModal(false); }}>
+                    <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
+                        <div className="adm-modal-head">
+                            <h3>Add New Image</h3>
+                            <button type="button" className="adm-icon-btn" onClick={() => { setNewImageUrl(''); setShowModal(false); }}>
+                                <X size={18} />
+                            </button>
                         </div>
-                        <form onSubmit={handleAddImage}>
-                            <div className="form-group">
+                        <form onSubmit={handleAddImage} className="adm-form">
+                            <div className="adm-field">
                                 <label>Upload Image</label>
-                                <ImageUpload
-                                    imageUrl={newImageUrl}
-                                    onImageUpload={setNewImageUrl}
-                                />
+                                <ImageUpload imageUrl={newImageUrl} onImageUpload={setNewImageUrl} />
                             </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn-secondary" onClick={handleCloseModal}>Cancel</button>
-                                <button type="submit" className="btn-primary">Add to Gallery</button>
+                            <div className="adm-modal-foot">
+                                <button type="button" className="adm-btn-ghost" onClick={() => { setNewImageUrl(''); setShowModal(false); }}>
+                                    Cancel
+                                </button>
+                                <button type="submit" className="adm-btn-primary">Add to Gallery</button>
                             </div>
                         </form>
                     </div>

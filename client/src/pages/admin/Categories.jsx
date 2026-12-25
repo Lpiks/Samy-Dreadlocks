@@ -1,38 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../utils/api';
-import { Plus, Trash2, X, ArrowLeft } from 'lucide-react';
+import { Plus, Trash2, X, ArrowLeft, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../../utils/api';
 import confirmToast from '../../utils/confirmToast';
-import './Categories.css';
 
 const AdminCategories = () => {
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [newCategory, setNewCategory] = useState('');
     const [showModal, setShowModal] = useState(false);
+    const ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
     useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const res = await api.get('/api/categories');
+                setCategories(Array.isArray(res.data) ? res.data : []);
+            } catch (err) {
+                console.error(err);
+                toast.error('Failed to load categories');
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchCategories();
     }, []);
-
-    const fetchCategories = async () => {
-        try {
-            const res = await api.get('/api/categories');
-            setCategories(res.data);
-            setLoading(false);
-        } catch (err) {
-            console.error(err);
-            toast.error('Failed to load categories');
-            setLoading(false);
-        }
-    };
 
     const handleAddCategory = async (e) => {
         e.preventDefault();
         try {
             const res = await api.post('/api/categories', { name: newCategory });
-            setCategories([...categories, res.data]);
+            setCategories((prev) => [...prev, res.data]);
             toast.success('Category added successfully');
             setNewCategory('');
             setShowModal(false);
@@ -46,7 +45,7 @@ const AdminCategories = () => {
         confirmToast('Are you sure? This might affect products using this category.', async () => {
             try {
                 await api.delete(`/api/categories/${id}`);
-                setCategories(categories.filter(c => c._id !== id));
+                setCategories((prev) => prev.filter((c) => c._id !== id));
                 toast.success('Category deleted');
             } catch (err) {
                 console.error(err);
@@ -55,61 +54,80 @@ const AdminCategories = () => {
         });
     };
 
+    if (loading) return <div className="adm-loading"><div className="loader"></div></div>;
+
     return (
-        <div className="container admin-container">
-            <Link to="/samyonesixr/products" className="back-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary)', textDecoration: 'none', marginBottom: '1.5rem', fontWeight: '600', transition: 'color 0.2s' }}>
-                <ArrowLeft size={18} />
-                Back to Products
+        <div className="adm-page">
+            <Link to={`${ADMIN_PATH}/products`} className="adm-back-link">
+                <ArrowLeft size={16} /> Back to Products
             </Link>
 
-            <div className="categories-header">
-                <h1 className="title-no-margin">Manage Categories</h1>
-                <button className="btn-primary btn-add-category" onClick={() => setShowModal(true)}>
-                    <Plus size={24} />
-                </button>
-            </div>
+            <header className="adm-header">
+                <div>
+                    <span className="adm-eyebrow">Shop Organization</span>
+                    <h1 className="adm-title">Categories</h1>
+                    <p className="adm-subtitle">Create and manage filter categories for your storefront.</p>
+                </div>
+                <div className="adm-header-actions">
+                    <button type="button" className="adm-btn-primary" onClick={() => setShowModal(true)}>
+                        <Plus size={18} /> Add Category
+                    </button>
+                </div>
+            </header>
 
-            {loading ? (
-                <div className="loader"></div>
+            {categories.length === 0 ? (
+                <div className="adm-empty">
+                    <Tag size={36} color="#d4a373" />
+                    <h3>No categories yet</h3>
+                    <p>Click "Add Category" to organize your products.</p>
+                </div>
             ) : (
-                <div className="categories-list">
-                    {categories.length === 0 ? (
-                        <p className="no-data">No categories found.</p>
-                    ) : (
-                        categories.map(category => (
-                            <div key={category._id} className="category-item">
-                                <span className="category-name">{category.name}</span>
-                                <button className="btn-icon btn-delete" onClick={() => handleDeleteCategory(category._id)}>
-                                    <Trash2 size={18} />
-                                </button>
+                <div className="adm-cat-grid">
+                    {categories.map((category) => (
+                        <div key={category._id} className="adm-cat-card">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                                <span className="adm-kpi-icon" style={{ width: '36px', height: '36px' }}>
+                                    <Tag size={16} />
+                                </span>
+                                <strong style={{ color: 'var(--light)', fontSize: '0.98rem' }}>{category.name}</strong>
                             </div>
-                        ))
-                    )}
+                            <button
+                                type="button"
+                                className="adm-icon-btn bad"
+                                onClick={() => handleDeleteCategory(category._id)}
+                                title="Delete category"
+                            >
+                                <Trash2 size={16} />
+                            </button>
+                        </div>
+                    ))}
                 </div>
             )}
 
             {showModal && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h2>Add New Category</h2>
-                            <button className="btn-close" onClick={() => setShowModal(false)}><X size={24} /></button>
+                <div className="adm-modal-overlay" onClick={() => setShowModal(false)}>
+                    <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+                        <div className="adm-modal-head">
+                            <h3>Add New Category</h3>
+                            <button type="button" className="adm-icon-btn" onClick={() => setShowModal(false)}>
+                                <X size={18} />
+                            </button>
                         </div>
-                        <form onSubmit={handleAddCategory} className="category-form">
-                            <div className="form-group">
+                        <form onSubmit={handleAddCategory} className="adm-form">
+                            <div className="adm-field">
                                 <label>Category Name</label>
                                 <input
                                     type="text"
                                     value={newCategory}
                                     onChange={(e) => setNewCategory(e.target.value)}
-                                    placeholder="e.g. Hair Care"
+                                    placeholder="e.g. Oils & Serums"
                                     required
                                     autoFocus
                                 />
                             </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                                <button type="submit" className="btn-primary">Add Category</button>
+                            <div className="adm-modal-foot">
+                                <button type="button" className="adm-btn-ghost" onClick={() => setShowModal(false)}>Cancel</button>
+                                <button type="submit" className="adm-btn-primary">Add Category</button>
                             </div>
                         </form>
                     </div>

@@ -1,14 +1,71 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../utils/api';
-import { Plus, Edit2, Trash2, X, Save, Search, Filter } from 'lucide-react';
+import Select from 'react-select';
+import { Plus, Edit2, Trash2, X, Search, Package, CheckCircle2, AlertCircle, Tag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import api from '../../utils/api';
 import ImageUpload from '../../components/ImageUpload';
 import confirmToast from '../../utils/confirmToast';
-import './Products.css';
+
+const selectStyles = {
+    control: (base, state) => ({
+        ...base,
+        backgroundColor: '#141414',
+        borderColor: state.isFocused ? '#d4a373' : 'rgba(255, 255, 255, 0.12)',
+        borderRadius: '10px',
+        boxShadow: 'none',
+        minHeight: '42px',
+        cursor: 'pointer',
+        '&:hover': { borderColor: '#d4a373' }
+    }),
+    menu: (base) => ({
+        ...base,
+        backgroundColor: '#1f1f1f',
+        border: '1px solid rgba(212, 163, 115, 0.25)',
+        borderRadius: '10px',
+        overflow: 'hidden',
+        zIndex: 1400
+    }),
+    menuPortal: (base) => ({ ...base, zIndex: 1400 }),
+    option: (base, state) => ({
+        ...base,
+        backgroundColor: state.isSelected
+            ? '#d4a373'
+            : state.isFocused
+                ? 'rgba(212, 163, 115, 0.16)'
+                : 'transparent',
+        color: state.isSelected ? '#161616' : '#fefae0',
+        fontSize: '0.9rem',
+        cursor: 'pointer'
+    }),
+    singleValue: (base) => ({ ...base, color: '#fefae0', fontSize: '0.9rem' }),
+    input: (base) => ({ ...base, color: '#fefae0' }),
+    placeholder: (base) => ({ ...base, color: 'rgba(254, 250, 224, 0.55)' }),
+    dropdownIndicator: (base) => ({ ...base, color: 'rgba(254, 250, 224, 0.6)' }),
+    indicatorSeparator: () => ({ display: 'none' })
+};
+
+const ProductThumb = ({ src, alt }) => {
+    const [broken, setBroken] = useState(false);
+
+    if (!src || broken) {
+        return (
+            <div className="adm-thumb" title="No image available">
+                <Package size={20} />
+            </div>
+        );
+    }
+
+    return (
+        <div className="adm-thumb">
+            <img src={src} alt={alt} onError={() => setBroken(true)} />
+        </div>
+    );
+};
 
 const AdminProducts = () => {
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
     const [currentProduct, setCurrentProduct] = useState(null);
@@ -16,6 +73,7 @@ const AdminProducts = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('All');
     const navigate = useNavigate();
+    const ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
     const [formData, setFormData] = useState({
         name: '',
@@ -26,12 +84,10 @@ const AdminProducts = () => {
         inStock: true
     });
 
-    const [categories, setCategories] = useState([]);
-
     const fetchCategories = async () => {
         try {
             const res = await api.get('/api/categories');
-            setCategories(res.data);
+            setCategories(Array.isArray(res.data) ? res.data : []);
         } catch (err) {
             console.error('Failed to fetch categories', err);
         }
@@ -40,11 +96,11 @@ const AdminProducts = () => {
     const fetchProducts = async () => {
         try {
             const res = await api.get('/api/products');
-            setProducts(res.data);
-            setLoading(false);
+            setProducts(Array.isArray(res.data) ? res.data : []);
         } catch (err) {
             console.error(err);
             toast.error('Failed to fetch products');
+        } finally {
             setLoading(false);
         }
     };
@@ -56,19 +112,14 @@ const AdminProducts = () => {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
     };
 
-    const handleImageUpload = (url) => {
-        setFormData(prev => ({ ...prev, image: url }));
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         try {
             if (isEditing) {
                 await api.put(`/api/products/${currentProduct._id}`, formData);
@@ -77,7 +128,6 @@ const AdminProducts = () => {
                 await api.post('/api/products', formData);
                 toast.success('Product created successfully');
             }
-
             fetchProducts();
             handleCloseModal();
         } catch (err) {
@@ -92,7 +142,7 @@ const AdminProducts = () => {
             category: product.category || 'General',
             price: product.price,
             description: product.description,
-            image: product.image,
+            image: product.image || '',
             inStock: product.inStock
         });
         setCurrentProduct(product);
@@ -105,7 +155,7 @@ const AdminProducts = () => {
             try {
                 await api.delete(`/api/products/${id}`);
                 toast.success('Product deleted successfully');
-                setProducts(products.filter(p => p._id !== id));
+                setProducts((prev) => prev.filter((p) => p._id !== id));
             } catch (err) {
                 console.error(err);
                 toast.error('Failed to delete product');
@@ -127,146 +177,215 @@ const AdminProducts = () => {
         setShowModal(false);
     };
 
-    const filteredProducts = products.filter(product => {
+    const categoryFilterOptions = [
+        { value: 'All', label: 'All Categories' },
+        ...categories.map((cat) => ({ value: cat.name, label: cat.name }))
+    ];
+
+    const categoryFormOptions = [
+        { value: 'General', label: 'General' },
+        ...categories.map((cat) => ({ value: cat.name, label: cat.name }))
+    ];
+
+    const filteredProducts = products.filter((product) => {
         const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = categoryFilter === 'All' || product.category === categoryFilter;
         return matchesSearch && matchesCategory;
     });
 
-    if (loading) return <div className="loading">Loading...</div>;
+    const inStockCount = products.filter((p) => p.inStock).length;
+    const outOfStockCount = products.length - inStockCount;
+
+    if (loading) {
+        return <div className="adm-loading"><div className="loader"></div></div>;
+    }
 
     return (
-        <div className="admin-products-container">
-            <div className="admin-products-header">
+        <div className="adm-page">
+            <header className="adm-header">
                 <div>
-                    <h2>Product Management</h2>
-                    <p className="subtitle">Manage your inventory, prices, and stock.</p>
+                    <span className="adm-eyebrow">Shop Inventory</span>
+                    <h1 className="adm-title">Products</h1>
+                    <p className="adm-subtitle">Manage your catalog, pricing, images, and stock availability.</p>
                 </div>
-                <div className="header-actions">
-                    <button className="btn-secondary" onClick={() => navigate(`${import.meta.env.VITE_ADMIN_PATH}/categories`)} style={{ marginRight: '1rem' }}>
-                        Manage Categories
+                <div className="adm-header-actions">
+                    <button
+                        type="button"
+                        className="adm-btn-ghost"
+                        onClick={() => navigate(`${ADMIN_PATH}/categories`)}
+                    >
+                        <Tag size={16} />
+                        <span>Manage Categories</span>
                     </button>
-                    <button className="add-product-btn" onClick={() => setShowModal(true)}>
-                        <Plus size={20} /> Add Product
+                    <button
+                        type="button"
+                        className="adm-btn-primary"
+                        onClick={() => setShowModal(true)}
+                    >
+                        <Plus size={18} />
+                        <span>Add Product</span>
                     </button>
                 </div>
-            </div>
+            </header>
 
-            <div className="products-controls">
-                <div className="search-bar">
-                    <Search size={18} className="search-icon" />
+            <section className="adm-kpi-strip">
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon"><Package size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Total Products</span>
+                        <strong className="adm-kpi-value tabular-nums">{products.length}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon ok"><CheckCircle2 size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">In Stock</span>
+                        <strong className="adm-kpi-value tabular-nums">{inStockCount}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon bad"><AlertCircle size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Out of Stock</span>
+                        <strong className="adm-kpi-value tabular-nums">{outOfStockCount}</strong>
+                    </div>
+                </div>
+                <div className="adm-kpi-card">
+                    <span className="adm-kpi-icon"><Tag size={18} /></span>
+                    <div className="adm-kpi-body">
+                        <span className="adm-kpi-label">Categories</span>
+                        <strong className="adm-kpi-value tabular-nums">{categories.length}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <div className="adm-toolbar">
+                <div className="adm-search">
+                    <Search size={17} color="#d4a373" />
                     <input
                         type="text"
-                        placeholder="Search products..."
+                        placeholder="Search products by name..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <div className="filter-dropdown">
-                    <Filter size={18} className="filter-icon" />
-                    <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-                        <option value="All">All Categories</option>
-                        {categories.map(cat => (
-                            <option key={cat._id} value={cat.name}>{cat.name}</option>
-                        ))}
-                    </select>
+                <div className="adm-select-wrap">
+                    <Select
+                        options={categoryFilterOptions}
+                        value={categoryFilterOptions.find((opt) => opt.value === categoryFilter)}
+                        onChange={(selected) => setCategoryFilter(selected ? selected.value : 'All')}
+                        styles={selectStyles}
+                        menuPortalTarget={document.body}
+                        isSearchable={false}
+                        aria-label="Filter by category"
+                    />
                 </div>
             </div>
 
-            <div className="products-table-container">
-                <table className="products-table">
-                    <thead>
-                        <tr>
-                            <th>Image</th>
-                            <th>Info</th>
-                            <th>Category</th>
-                            <th>Price</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filteredProducts.map(product => (
-                            <tr key={product._id}>
-                                <td data-label="Image">
-                                    <div className="table-img-wrapper">
-                                        <img
-                                            src={product.image || 'https://via.placeholder.com/100?text=No+Img'}
-                                            alt={product.name}
-                                        />
-                                    </div>
-                                </td>
-                                <td data-label="Info">
-                                    <div className="product-name-cell">
-                                        <span className="name">{product.name}</span>
-                                        <span className="desc-truncate">{product.description}</span>
-                                    </div>
-                                </td>
-                                <td data-label="Category"><span className="category-tag">{product.category}</span></td>
-                                <td data-label="Price" className="price-cell">{Number(product.price).toFixed(2)} DZD</td>
-                                <td data-label="Status">
-                                    <span className={`stock-badge ${product.inStock ? 'in-stock' : 'out-of-stock'}`}>
-                                        {product.inStock ? 'In Stock' : 'Out of Stock'}
-                                    </span>
-                                </td>
-                                <td data-label="Actions">
-                                    <div className="action-buttons">
-                                        <button className="action-btn edit" onClick={() => handleEdit(product)} title="Edit">
-                                            <Edit2 size={18} />
-                                        </button>
-                                        <button className="action-btn delete" onClick={() => handleDelete(product._id)} title="Delete">
-                                            <Trash2 size={18} />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                        {filteredProducts.length === 0 && (
+            {filteredProducts.length === 0 ? (
+                <div className="adm-empty">
+                    <Package size={36} color="#d4a373" />
+                    <h3>No products found</h3>
+                    <p>{searchTerm ? 'Try a different search term or category filter.' : 'Click "Add Product" to stock your store.'}</p>
+                </div>
+            ) : (
+                <div className="adm-table-card">
+                    <table className="adm-table">
+                        <thead>
                             <tr>
-                                <td colSpan="6" className="no-data">
-                                    {searchTerm ? 'No matching products found.' : 'No products found.'}
-                                </td>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th>Actions</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {filteredProducts.map((product) => (
+                                <tr key={product._id}>
+                                    <td data-label="Image">
+                                        <div className="adm-user-row">
+                                            <ProductThumb src={product.image} alt={product.name} />
+                                            <div className="adm-cell-stack">
+                                                <strong>{product.name}</strong>
+                                                <span>{product.description}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td data-label="Category">
+                                        <span className="adm-tag">{product.category}</span>
+                                    </td>
+                                    <td data-label="Price" className="adm-price tabular-nums">
+                                        {Number(product.price).toFixed(2)} DZD
+                                    </td>
+                                    <td data-label="Status">
+                                        <span className={`adm-pill ${product.inStock ? 'ok' : 'bad'}`}>
+                                            {product.inStock ? 'In Stock' : 'Out of Stock'}
+                                        </span>
+                                    </td>
+                                    <td data-label="Actions">
+                                        <div className="adm-row-actions">
+                                            <button
+                                                type="button"
+                                                className="adm-icon-btn"
+                                                onClick={() => handleEdit(product)}
+                                                title="Edit product"
+                                            >
+                                                <Edit2 size={16} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="adm-icon-btn bad"
+                                                onClick={() => handleDelete(product._id)}
+                                                title="Delete product"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
-            {/* Modal Form */}
             {showModal && (
-                <div className="modal-overlay" onClick={(e) => {
-                    if (e.target.className === 'modal-overlay') handleCloseModal();
-                }}>
-                    <div className="modal-content">
-                        <div className="modal-header">
+                <div className="adm-modal-overlay" onClick={handleCloseModal}>
+                    <div className="adm-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="adm-modal-head">
                             <h3>{isEditing ? 'Edit Product' : 'Add New Product'}</h3>
-                            <button className="btn-close" onClick={handleCloseModal}><X size={24} /></button>
+                            <button type="button" className="adm-icon-btn" onClick={handleCloseModal} aria-label="Close modal">
+                                <X size={18} />
+                            </button>
                         </div>
 
-                        <form className="product-form-modal" onSubmit={handleSubmit}>
-                            <div className="form-group">
+                        <form className="adm-form" onSubmit={handleSubmit}>
+                            <div className="adm-field">
                                 <label>Product Name</label>
                                 <input
                                     type="text"
                                     name="name"
                                     value={formData.name}
                                     onChange={handleChange}
-                                    placeholder="Product Name"
+                                    placeholder="e.g. Organic Scalp Oil"
                                     required
                                 />
                             </div>
 
-                            <div className="form-row">
-                                <div className="form-group">
+                            <div className="adm-form-row">
+                                <div className="adm-field">
                                     <label>Category</label>
-                                    <select name="category" value={formData.category} onChange={handleChange}>
-                                        <option value="General">Select Category</option>
-                                        {categories.map(cat => (
-                                            <option key={cat._id} value={cat.name}>{cat.name}</option>
-                                        ))}
-                                    </select>
+                                    <Select
+                                        options={categoryFormOptions}
+                                        value={categoryFormOptions.find((opt) => opt.value === formData.category) || categoryFormOptions[0]}
+                                        onChange={(selected) => setFormData((prev) => ({ ...prev, category: selected ? selected.value : 'General' }))}
+                                        styles={selectStyles}
+                                        menuPortalTarget={document.body}
+                                        isSearchable={false}
+                                    />
                                 </div>
-                                <div className="form-group">
+                                <div className="adm-field">
                                     <label>Price (DZD)</label>
                                     <input
                                         type="number"
@@ -280,45 +399,44 @@ const AdminProducts = () => {
                                 </div>
                             </div>
 
-                            <div className="form-group">
+                            <div className="adm-field">
                                 <label>Description</label>
                                 <textarea
                                     name="description"
                                     value={formData.description}
                                     onChange={handleChange}
-                                    rows="4"
-                                    placeholder="Product description..."
+                                    rows="3"
+                                    placeholder="Describe ingredients, benefits, and usage..."
                                     required
-                                ></textarea>
-                            </div>
-
-                            <div className="form-group">
-                                <label>Image</label>
-                                <ImageUpload
-                                    imageUrl={formData.image}
-                                    onImageUpload={handleImageUpload}
                                 />
                             </div>
 
-                            <div className="form-group toggle-group">
-                                <label>Status</label>
-                                <label className="switch">
+                            <div className="adm-field">
+                                <label>Product Image</label>
+                                <ImageUpload
+                                    imageUrl={formData.image}
+                                    onImageUpload={(url) => setFormData((prev) => ({ ...prev, image: url }))}
+                                />
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <label className="adm-switch">
                                     <input
                                         type="checkbox"
                                         name="inStock"
                                         checked={formData.inStock}
                                         onChange={handleChange}
                                     />
-                                    <span className="slider round"></span>
+                                    <span className="adm-switch-track" />
                                 </label>
-                                <span className="status-label">
+                                <span style={{ fontSize: '0.9rem', color: 'var(--light)' }}>
                                     {formData.inStock ? 'Available in Stock' : 'Out of Stock'}
                                 </span>
                             </div>
 
-                            <div className="modal-footer">
-                                <button type="button" className="cancel-btn" onClick={handleCloseModal}>Cancel</button>
-                                <button type="submit" className="submit-btn full-width">
+                            <div className="adm-modal-foot">
+                                <button type="button" className="adm-btn-ghost" onClick={handleCloseModal}>Cancel</button>
+                                <button type="submit" className="adm-btn-primary">
                                     {isEditing ? 'Update Product' : 'Create Product'}
                                 </button>
                             </div>

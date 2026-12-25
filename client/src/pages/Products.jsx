@@ -1,72 +1,79 @@
 import React, { useState, useEffect } from 'react';
-import api from '../utils/api';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingBag, Package } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
-import './Products.css';
+import toast from 'react-hot-toast';
+import api from '../utils/api';
 
 const ProductCard = ({ product, onAddToCart }) => {
     const { t } = useTranslation();
     const [quantity, setQuantity] = useState(1);
-
-    const handleQuantityChange = (val) => {
-        if (val < 1) return;
-        setQuantity(val);
-    };
+    const [broken, setBroken] = useState(false);
 
     return (
-        <div className="product-card">
-            <div className="product-image-wrapper">
-                <img
-                    src={product.image || 'https://via.placeholder.com/300x400?text=No+Image'}
-                    alt={product.name}
-                    loading="lazy"
-                />
-                {!product.inStock && (
-                    <div className="out-of-stock-badge">{t('products.outOfStock')}</div>
-                )}
-            </div>
-            <div className="product-info">
-                <div className="product-category">{product.category}</div>
-                <h3 className="product-title">{product.name}</h3>
-                <div className="product-price">{product.price.toFixed(2)} DZD</div>
-                <p className="product-description">{product.description}</p>
-
-                {product.inStock && (
-                    <div className="quantity-selector">
-                        <button
-                            className="qty-btn"
-                            onClick={() => handleQuantityChange(quantity - 1)}
-                            type="button"
-                        >-</button>
-                        <input
-                            type="number"
-                            min="1"
-                            value={quantity}
-                            onChange={(e) => handleQuantityChange(parseInt(e.target.value) || 1)}
-                            className="qty-input"
-                        />
-                        <button
-                            className="qty-btn"
-                            onClick={() => handleQuantityChange(quantity + 1)}
-                            type="button"
-                        >+</button>
+        <article className="product-card-lux">
+            <Link to={`/products/${product._id}`} className="product-card-media">
+                {!product.image || broken ? (
+                    <div className="client-media-fallback">
+                        <Package size={32} />
+                        <span>Samy Locks</span>
                     </div>
+                ) : (
+                    <img
+                        src={product.image}
+                        alt={product.name}
+                        loading="lazy"
+                        onError={() => setBroken(true)}
+                    />
                 )}
+                {!product.inStock && (
+                    <span className="product-stock-pill">{t('products.outOfStock')}</span>
+                )}
+            </Link>
 
-                <button
-                    id={`btn-${product._id}`}
-                    className="btn-buy"
-                    disabled={!product.inStock}
-                    onClick={() => {
-                        onAddToCart(product, quantity);
-                        setQuantity(1); // Reset after adding
-                    }}
-                >
-                    {product.inStock ? t('products.addToCart') : t('products.outOfStock')}
-                </button>
+            <div className="product-card-body">
+                <span className="section-eyebrow" style={{ marginBottom: 0 }}>{product.category}</span>
+                <h3>
+                    <Link to={`/products/${product._id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        {product.name}
+                    </Link>
+                </h3>
+                <p>{product.description}</p>
+                <div className="preview-card-meta tabular-nums" style={{ paddingTop: '0.45rem' }}>
+                    <span>{Number(product.price).toFixed(2)} DZD</span>
+                </div>
+
+                <div className="product-qty-row">
+                    {product.inStock && (
+                        <div className="product-qty-box">
+                            <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">-</button>
+                            <input
+                                type="number"
+                                min="1"
+                                value={quantity}
+                                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                                className="tabular-nums"
+                                aria-label="Quantity"
+                            />
+                            <button type="button" onClick={() => setQuantity((q) => q + 1)} aria-label="Increase quantity">+</button>
+                        </div>
+                    )}
+                    <button
+                        type="button"
+                        className="product-add-btn"
+                        disabled={!product.inStock}
+                        onClick={() => {
+                            onAddToCart(product, quantity);
+                            setQuantity(1);
+                        }}
+                    >
+                        <ShoppingBag size={15} />
+                        <span>{product.inStock ? t('products.addToCart') : t('products.outOfStock')}</span>
+                    </button>
+                </div>
             </div>
-        </div>
+        </article>
     );
 };
 
@@ -75,168 +82,109 @@ const Products = () => {
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [cartCount, setCartCount] = useState(0);
     const [activeCategory, setActiveCategory] = useState('All');
 
     useEffect(() => {
         const fetchInitialData = async () => {
             try {
-                const [productsRes, categoriesRes] = await Promise.all([
+                const [productsRes, categoriesRes] = await Promise.allSettled([
                     api.get('/api/products'),
                     api.get('/api/categories')
                 ]);
-                setProducts(productsRes.data);
-                setCategories(categoriesRes.data);
-                setLoading(false);
+                if (productsRes.status === 'fulfilled' && Array.isArray(productsRes.value.data)) {
+                    setProducts(productsRes.value.data);
+                }
+                if (categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value.data)) {
+                    setCategories(categoriesRes.value.data);
+                }
             } catch (err) {
                 console.error('Failed to fetch initial data', err);
+            } finally {
                 setLoading(false);
             }
         };
-
         fetchInitialData();
     }, []);
 
-    useEffect(() => {
-        const updateCartCount = () => {
-            const items = JSON.parse(localStorage.getItem('cartItems') || '[]');
-            setCartCount(items.reduce((acc, item) => acc + item.quantity, 0));
-        };
-
-        updateCartCount();
-        window.addEventListener('storage', updateCartCount);
-        window.addEventListener('cartUpdated', updateCartCount);
-
-        return () => {
-            window.removeEventListener('storage', updateCartCount);
-            window.removeEventListener('cartUpdated', updateCartCount);
-        };
-    }, []);
-
     const addToCart = (product, quantity) => {
-        const cartItem = {
-            product: product._id,
-            name: product.name,
-            price: product.price,
-            quantity: quantity,
-            image: product.image
-        };
-
         const currentCart = JSON.parse(localStorage.getItem('cartItems') || '[]');
-        const existingItemIndex = currentCart.findIndex(item => item.product === product._id);
-
-        if (existingItemIndex > -1) {
-            currentCart[existingItemIndex].quantity += quantity;
+        const idx = currentCart.findIndex((item) => item.product === product._id);
+        if (idx > -1) {
+            currentCart[idx].quantity += quantity;
         } else {
-            currentCart.push(cartItem);
-        }
-
-        localStorage.setItem('cartItems', JSON.stringify(currentCart));
-        window.dispatchEvent(new Event('cartUpdated')); // Trigger update
-
-        // Visual feedback - Crossing Strands
-        const btn = document.getElementById(`btn-${product._id}`);
-        const cartIcon = document.querySelector('.nav-cart-link');
-        
-        if (btn && cartIcon) {
-            const btnRect = btn.getBoundingClientRect();
-            const cartRect = cartIcon.getBoundingClientRect();
-            
-            const strandsAnim = document.createElement('div');
-            strandsAnim.className = 'crossing-strands-anim';
-            strandsAnim.innerHTML = `<div class="strand strand-left"></div><div class="strand strand-right"></div>`;
-            document.body.appendChild(strandsAnim);
-            
-            const startX = btnRect.left + (btnRect.width / 2);
-            const startY = btnRect.top + (btnRect.height / 2);
-            const endX = cartRect.left + (cartRect.width / 2);
-            const endY = cartRect.top + (cartRect.height / 2);
-            
-            strandsAnim.style.left = `${startX}px`;
-            strandsAnim.style.top = `${startY}px`;
-            strandsAnim.style.setProperty('--tx', `${endX - startX}px`);
-            strandsAnim.style.setProperty('--ty', `${endY - startY}px`);
-            
-            requestAnimationFrame(() => {
-                strandsAnim.classList.add('fly-to-cart');
+            currentCart.push({
+                product: product._id,
+                name: product.name,
+                price: product.price,
+                quantity,
+                image: product.image
             });
-            
-            setTimeout(() => {
-                strandsAnim.remove();
-                cartIcon.classList.add('cart-bounce');
-                setTimeout(() => {
-                    cartIcon.classList.remove('cart-bounce');
-                }, 300);
-            }, 1600);
-            
-            const originalText = btn.innerText;
-            btn.innerText = 'LOCKED IN!';
-            btn.style.background = "var(--primary-color, #d4af37)";
-            btn.style.color = "#000";
-            setTimeout(() => {
-                btn.innerText = originalText;
-                btn.style.background = "";
-                btn.style.color = "";
-            }, 1800);
         }
+        localStorage.setItem('cartItems', JSON.stringify(currentCart));
+        window.dispatchEvent(new Event('cartUpdated'));
+        toast.success(`${product.name} ${t('products.added')}`);
     };
 
     const filteredProducts = activeCategory === 'All'
         ? products
-        : products.filter(p => p.category === activeCategory);
+        : products.filter((p) => p.category === activeCategory);
 
-    if (loading) return <div className="loading-container"><div className="loader"></div></div>;
+    const canonicalUrl = typeof window !== 'undefined' ? `${window.location.origin}/products` : '/products';
+
+    if (loading) return <div className="route-loader"><div className="loader"></div></div>;
 
     return (
-        <main className="products-page-root">
+        <main className="editorial-page container">
             <Helmet>
                 <title>{t('metadata.products.title')}</title>
                 <meta name="description" content={t('metadata.products.description')} />
-                <link rel="canonical" href="https://www.yourdomain.com/products" />
+                <link rel="canonical" href={canonicalUrl} />
             </Helmet>
-            <div className="page-header">
+
+            <header className="page-header">
+                <span className="section-eyebrow">{t('home.productsEyebrow')}</span>
                 <h1>{t('products.title')}</h1>
                 <p>{t('products.subtitle')}</p>
-            </div>
+            </header>
 
-            <div className="container">
-                <div className="category-filters">
+            {categories.length > 0 && (
+                <div className="adm-tabs" style={{ justifyContent: 'center', marginBottom: '2.25rem' }}>
                     <button
-                        className={`filter-btn ${activeCategory === 'All' ? 'active' : ''}`}
+                        type="button"
+                        className={`adm-tab ${activeCategory === 'All' ? 'active' : ''}`}
                         onClick={() => setActiveCategory('All')}
                     >
                         {t('products.allCategories')}
                     </button>
-                    {categories.map(cat => (
+                    {categories.map((cat) => (
                         <button
                             key={cat._id}
-                            className={`filter-btn ${activeCategory === cat.name ? 'active' : ''}`}
+                            type="button"
+                            className={`adm-tab ${activeCategory === cat.name ? 'active' : ''}`}
                             onClick={() => setActiveCategory(cat.name)}
                         >
                             {cat.name}
                         </button>
                     ))}
                 </div>
-            </div>
+            )}
 
-            <div className="container">
-                {products.length === 0 ? (
-                    <div className="no-products">
-                        <p>{t('products.noProducts')}</p>
-                    </div>
-                ) : (
-                    <div className="products-grid">
-                        {filteredProducts.map(product => (
-                            <ProductCard
-                                key={product._id}
-                                product={product}
-                                onAddToCart={addToCart}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
-
+            {filteredProducts.length === 0 ? (
+                <div className="adm-empty">
+                    <Package size={36} color="#d4a373" />
+                    <p>{t('products.noProducts')}</p>
+                </div>
+            ) : (
+                <div className="products-grid-clean">
+                    {filteredProducts.map((product) => (
+                        <ProductCard
+                            key={product._id}
+                            product={product}
+                            onAddToCart={addToCart}
+                        />
+                    ))}
+                </div>
+            )}
         </main>
     );
 };

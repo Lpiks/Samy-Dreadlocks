@@ -85,6 +85,26 @@ exports.updateStatus = async (req, res) => {
     }
 };
 
+// Public guest lookup by phone number (returns status summary only)
+exports.trackAppointments = async (req, res) => {
+    try {
+        const rawPhone = String(req.query.phone || '').trim();
+        const digits = rawPhone.replace(/\D/g, '');
+        if (digits.length < 8) {
+            return res.status(400).json({ message: 'Please provide a valid phone number' });
+        }
+        const suffix = digits.slice(-9);
+        const appointments = await Appointment.find({ 'guest.phone': { $regex: suffix + '$' } })
+            .populate('service', 'name price duration')
+            .sort({ date: -1 })
+            .limit(10)
+            .select('_id date status service notes createdAt');
+        res.json(appointments);
+    } catch (error) {
+        res.status(500).json({ message: 'Server error while tracking appointments' });
+    }
+};
+
 // Create appointment (Public - Guest or User)
 exports.createAppointment = async (req, res) => {
     // Check if token provided (optional)

@@ -49,6 +49,34 @@ router.post('/', orderLimiter, async (req, res) => {
     }
 });
 
+// Rate limiter for tracking lookups
+const trackLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 25,
+    message: 'Too many lookup requests, please try again shortly'
+});
+
+// GET /api/orders/track?phone=... - Public guest lookup by phone (returns status summary only)
+router.get('/track', trackLimiter, async (req, res) => {
+    try {
+        const rawPhone = String(req.query.phone || '').trim();
+        const digits = rawPhone.replace(/\D/g, '');
+        if (digits.length < 8) {
+            return res.status(400).json({ message: 'Please provide a valid phone number' });
+        }
+        const suffix = digits.slice(-9);
+        const orders = await Order.find({ phone: { $regex: suffix + '$' } })
+            .populate('items.product', 'name image price')
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .select('_id status totalAmount items createdAt');
+        res.json(orders);
+    } catch (err) {
+        console.error('Error tracking orders:', err);
+        res.status(500).json({ message: 'Server error while tracking orders' });
+    }
+});
+
 // GET /api/orders - Get all orders (Admin only)
 router.get('/', verifyToken, async (req, res) => {
     try {

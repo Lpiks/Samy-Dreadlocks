@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Globe, ShoppingCart } from 'lucide-react';
+import { Menu, X, Globe, ShoppingCart, Calendar } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const Navbar = () => {
@@ -9,10 +9,10 @@ const Navbar = () => {
     const location = useLocation();
     const [cartCount, setCartCount] = useState(0);
     const [showLang, setShowLang] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
     const langRef = useRef(null);
 
-    // Sync cart count
-    React.useEffect(() => {
+    useEffect(() => {
         const updateCount = () => {
             const items = JSON.parse(localStorage.getItem('cartItems') || '[]');
             setCartCount(items.reduce((acc, item) => acc + item.quantity, 0));
@@ -26,110 +26,160 @@ const Navbar = () => {
         };
     }, []);
 
-    // Close language dropdown on click outside
+    useEffect(() => {
+        const handleScroll = () => setScrolled(window.scrollY > 18);
+        handleScroll();
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (langRef.current && !langRef.current.contains(event.target)) {
                 setShowLang(false);
             }
         };
+        const handleEsc = (event) => {
+            if (event.key === 'Escape') {
+                setShowLang(false);
+                setIsOpen(false);
+            }
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleEsc);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEsc);
+        };
     }, []);
 
-    const changeLanguage = (lng) => {
-        i18n.changeLanguage(lng);
+    useEffect(() => {
         setIsOpen(false);
-        setShowLang(false);
-    };
+    }, [location.pathname]);
 
-    // Lock body scroll when mobile menu is open
-    React.useEffect(() => {
+    useEffect(() => {
         if (isOpen) {
             document.body.style.overflow = 'hidden';
-            document.documentElement.style.overflow = 'hidden';
         } else {
-            document.body.style.overflow = 'unset';
-            document.documentElement.style.overflow = 'unset';
+            document.body.style.overflow = '';
         }
         return () => {
-            document.body.style.overflow = 'unset';
-            document.documentElement.style.overflow = 'unset';
+            document.body.style.overflow = '';
         };
     }, [isOpen]);
 
-    // Helper function to determine if a link is active
-    const isActive = (path) => {
-        return location.pathname === path ? 'active' : '';
-    };
-
-    // Function to toggle mobile menu with scroll-to-top
-    const toggleMenu = () => {
-        if (!isOpen) {
-            window.scrollTo(0, 0); // Scroll to top when opening
-        }
-        setIsOpen(!isOpen);
-    };
-
-    // Function to close the mobile menu
-    const closeMenu = () => {
+    const changeLanguage = (lng) => {
+        i18n.changeLanguage(lng);
+        setShowLang(false);
         setIsOpen(false);
     };
 
+    const isActive = (path) => (location.pathname === path ? 'active' : '');
+    const currentLang = (i18n.language || 'en').substring(0, 2).toUpperCase();
+
+    const navLinks = [
+        { to: '/', label: t('navbar.home') },
+        { to: '/about', label: t('navbar.about') },
+        { to: '/services', label: t('navbar.services') },
+        { to: '/gallery', label: t('navbar.gallery') },
+        { to: '/products', label: t('navbar.products') },
+        { to: '/faq', label: t('navbar.faq') },
+        { to: '/contact', label: t('navbar.contact') }
+    ];
+
     return (
-        <nav className="navbar">
-            <div className="container nav-container">
-                <Link to="/" className="logo">Samy Locks</Link>
+        <header className={`lux-navbar ${scrolled ? 'scrolled' : ''}`}>
+            <div className="container lux-nav-inner">
+                <Link to="/" className="lux-brand">
+                    <span className="lux-brand-dot" aria-hidden="true" />
+                    <span>Samy Locks</span>
+                </Link>
 
-                <div className="nav-right">
-                    <div className="nav-links-desktop">
-                        <Link to="/" className={`nav-link ${isActive('/')}`} onClick={closeMenu}>{t('navbar.home')}</Link>
-                        <Link to="/services" className={`nav-link ${isActive('/services')}`} onClick={closeMenu}>{t('navbar.services')}</Link>
-                        <Link to="/gallery" className={`nav-link ${isActive('/gallery')}`} onClick={closeMenu}>{t('navbar.gallery')}</Link>
-                        <Link to="/products" className={`nav-link ${isActive('/products')}`} onClick={closeMenu}>{t('navbar.products')}</Link>
-                        <Link to="/contact" className={`nav-link ${isActive('/contact')}`} onClick={closeMenu}>{t('navbar.contact')}</Link>
-                        <Link to="/booking" className="btn-primary" onClick={closeMenu}>{t('navbar.bookBtn')}</Link>
-                    </div>
-
-                    <div className="nav-actions">
-                        <Link to="/checkout" className="nav-cart-link" aria-label="Shopping Cart">
-                            <ShoppingCart size={22} />
-                            {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+                <nav className="lux-nav-links" aria-label="Main navigation">
+                    {navLinks.map((link) => (
+                        <Link
+                            key={link.to}
+                            to={link.to}
+                            className={`lux-nav-link ${isActive(link.to)}`}
+                        >
+                            {link.label}
                         </Link>
+                    ))}
+                </nav>
 
-                        <div className="lang-switcher" ref={langRef}>
-                            <button 
-                                className={`lang-btn ${showLang ? 'active' : ''}`}
-                                onClick={() => setShowLang(!showLang)}
-                                aria-label="Change Language"
-                            >
-                                <Globe size={18} />
-                                <span>{i18n.language.substring(0, 2).toUpperCase()}</span>
-                            </button>
-                            <div className={`lang-dropdown ${showLang ? 'show' : ''}`}>
-                                <button onClick={() => changeLanguage('en')}>EN</button>
-                                <button onClick={() => changeLanguage('fr')}>FR</button>
-                                <button onClick={() => changeLanguage('ar')}>AR</button>
+                <div className="lux-nav-actions">
+                    <Link to="/booking" className="lux-book-btn">
+                        <Calendar size={15} />
+                        <span>{t('navbar.bookBtn')}</span>
+                    </Link>
+
+                    <Link to="/checkout" className="lux-icon-action" aria-label="Shopping Cart">
+                        <ShoppingCart size={19} />
+                        {cartCount > 0 && <span className="lux-cart-badge tabular-nums">{cartCount}</span>}
+                    </Link>
+
+                    <div className="lux-lang-wrap" ref={langRef}>
+                        <button
+                            type="button"
+                            className={`lux-lang-btn ${showLang ? 'open' : ''}`}
+                            onClick={() => setShowLang((v) => !v)}
+                            aria-label="Change Language"
+                            aria-expanded={showLang}
+                        >
+                            <Globe size={16} />
+                            <span>{currentLang}</span>
+                        </button>
+                        {showLang && (
+                            <div className="lux-lang-menu">
+                                {['en', 'fr', 'ar'].map((lng) => (
+                                    <button
+                                        key={lng}
+                                        type="button"
+                                        className={currentLang === lng.toUpperCase() ? 'active' : ''}
+                                        onClick={() => changeLanguage(lng)}
+                                    >
+                                        {lng === 'en' ? 'English (EN)' : lng === 'fr' ? 'Français (FR)' : 'العربية (AR)'}
+                                    </button>
+                                ))}
                             </div>
-                        </div>
+                        )}
                     </div>
 
-                    <button className="mobile-menu-btn" onClick={toggleMenu} aria-label="Toggle Menu">
-                        {isOpen ? <X /> : <Menu />}
+                    <button
+                        type="button"
+                        className="lux-mobile-toggle"
+                        onClick={() => setIsOpen((v) => !v)}
+                        aria-label="Toggle Menu"
+                        aria-expanded={isOpen}
+                    >
+                        {isOpen ? <X size={21} /> : <Menu size={21} />}
                     </button>
                 </div>
             </div>
+
             {isOpen && (
-                <div className="mobile-menu">
-                    <Link to="/" onClick={() => setIsOpen(false)}>{t('navbar.home')}</Link>
-                    <Link to="/services" onClick={() => setIsOpen(false)}>{t('navbar.services')}</Link>
-                    <Link to="/gallery" onClick={() => setIsOpen(false)}>{t('navbar.gallery')}</Link>
-                    <Link to="/products" onClick={() => setIsOpen(false)}>{t('navbar.products')}</Link>
-                    <Link to="/contact" onClick={() => setIsOpen(false)}>{t('navbar.contact')}</Link>
-                    <Link to="/booking" onClick={() => setIsOpen(false)}>{t('navbar.bookBtn')}</Link>
+                <div className="lux-mobile-drawer">
+                    <div className="lux-mobile-links">
+                        {navLinks.map((link) => (
+                            <Link
+                                key={link.to}
+                                to={link.to}
+                                className={`lux-mobile-link ${isActive(link.to)}`}
+                            >
+                                {link.label}
+                            </Link>
+                        ))}
+                        <Link to="/track" className={`lux-mobile-link ${isActive('/track')}`}>
+                            {t('navbar.track')}
+                        </Link>
+                    </div>
+                    <Link to="/booking" className="lux-mobile-cta">
+                        <Calendar size={17} />
+                        <span>{t('navbar.bookBtn')}</span>
+                    </Link>
                 </div>
             )}
-        </nav>
+        </header>
     );
 };
 

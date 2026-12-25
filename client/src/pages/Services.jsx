@@ -1,42 +1,56 @@
 import React, { useState, useEffect } from 'react';
-import api from '../utils/api';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Clock, Tag } from 'lucide-react';
+import { Clock, Tag, Scissors, ArrowRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
-
+import api from '../utils/api';
 
 import serviceTraditional from '../assets/service-traditional.png';
 import serviceRetwist from '../assets/service-retwist.png';
 import serviceInterlocking from '../assets/service-interlocking.png';
 import serviceExtensions from '../assets/service-extensions.png';
 
+const localImages = {
+    'Traditional Locs': serviceTraditional,
+    'Loc Retwist': serviceRetwist,
+    'Interlocking': serviceInterlocking,
+    'Loc Extensions': serviceExtensions
+};
+
+const ServiceMedia = ({ src, alt }) => {
+    const [broken, setBroken] = useState(false);
+    if (!src || broken) {
+        return (
+            <div className="preview-card-media">
+                <div className="client-media-fallback">
+                    <Scissors size={32} />
+                </div>
+            </div>
+        );
+    }
+    return (
+        <div className="preview-card-media">
+            <img src={src} alt={alt} loading="lazy" onError={() => setBroken(true)} />
+        </div>
+    );
+};
+
 const Services = () => {
     const { t } = useTranslation();
     const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [selectedService, setSelectedService] = useState(null);
 
     useEffect(() => {
         const fetchServices = async () => {
             try {
                 const res = await api.get('/api/services');
-                
-                // Merge backend data with local high-quality images
-                const localImages = {
-                    'Traditional Locs': serviceTraditional,
-                    'Loc Retwist': serviceRetwist,
-                    'Interlocking': serviceInterlocking,
-                    'Loc Extensions': serviceExtensions
-                };
-
-                const updatedServices = res.data.map(service => ({
+                const updated = (Array.isArray(res.data) ? res.data : []).map((service) => ({
                     ...service,
                     imageUrl: localImages[service.name] || service.imageUrl
                 }));
-                
-                setServices(updatedServices);
+                setServices(updated);
             } catch (err) {
-                console.error("Failed to fetch services", err);
+                console.error('Failed to fetch services', err);
                 setServices([]);
             } finally {
                 setLoading(false);
@@ -45,71 +59,52 @@ const Services = () => {
         fetchServices();
     }, []);
 
+    const canonicalUrl = typeof window !== 'undefined' ? `${window.location.origin}/services` : '/services';
+
     return (
-        <main className="page-container container">
+        <main className="editorial-page container">
             <Helmet>
                 <title>{t('metadata.services.title')}</title>
                 <meta name="description" content={t('metadata.services.description')} />
-                <link rel="canonical" href="https://www.yourdomain.com/services" />
+                <link rel="canonical" href={canonicalUrl} />
             </Helmet>
+
             <header className="page-header">
+                <span className="section-eyebrow">{t('home.servicesEyebrow')}</span>
                 <h1>{t('services.title')}</h1>
                 <p>{t('services.subtitle')}</p>
             </header>
 
             {loading ? (
-                <div className="loader"></div>
+                <div className="route-loader"><div className="loader"></div></div>
+            ) : services.length === 0 ? (
+                <div className="adm-empty">
+                    <Scissors size={36} color="#d4a373" />
+                    <p>No services available right now.</p>
+                </div>
             ) : (
-                <div className="services-grid">
-                    {services.map(service => (
-                        <div 
-                            key={service._id} 
-                            className="service-card"
-                            onClick={() => setSelectedService(service)}
-                        >
-                            <div className="service-image" style={{ backgroundImage: `url(${service.imageUrl})` }}></div>
-                            <div className="service-info">
+                <div className="preview-grid-4">
+                    {services.map((service) => (
+                        <Link key={service._id} to={`/services/${service._id}`} className="service-card-lux">
+                            <ServiceMedia src={service.imageUrl} alt={service.name} />
+                            <div className="preview-card-body">
                                 <h3>{service.name}</h3>
                                 <p>{service.description}</p>
-                                <div className="service-meta">
-                                    <span><Tag size={16} /> {service.price} DZD</span>
-                                    <span><Clock size={16} /> {service.duration}</span>
+                                <div className="preview-card-meta tabular-nums">
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                        <Tag size={14} /> {service.price} DZD
+                                    </span>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontWeight: 500 }}>
+                                        <Clock size={14} /> {service.duration}
+                                    </span>
+                                </div>
+                                <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary)', fontSize: '0.86rem', fontWeight: 600 }}>
+                                    <span>{t('detail.viewDetails')}</span>
+                                    <ArrowRight size={14} />
                                 </div>
                             </div>
-                        </div>
+                        </Link>
                     ))}
-                </div>
-            )}
-
-            {/* Service Detail Modal */}
-            {selectedService && (
-                <div className="modal-overlay" onClick={() => setSelectedService(null)}>
-                    <div className="service-detail-modal" onClick={e => e.stopPropagation()}>
-                        <button className="modal-close" onClick={() => setSelectedService(null)}>&times;</button>
-                        <div className="modal-body">
-                            <div className="modal-image" style={{ backgroundImage: `url(${selectedService.imageUrl})` }}></div>
-                            <div className="modal-content">
-                                <h2>{selectedService.name}</h2>
-                                <p className="modal-description">{selectedService.description}</p>
-                                <div className="modal-info-row">
-                                    <div className="modal-info-item">
-                                        <Tag size={20} />
-                                        <span>{selectedService.price} DZD</span>
-                                    </div>
-                                    <div className="modal-info-item">
-                                        <Clock size={20} />
-                                        <span>{selectedService.duration}</span>
-                                    </div>
-                                </div>
-                                <button 
-                                    className="btn-primary modal-cta" 
-                                    onClick={() => window.location.href=`/booking?serviceId=${selectedService._id}`}
-                                >
-                                    {t('services.bookThisService')}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             )}
         </main>

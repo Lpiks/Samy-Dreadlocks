@@ -1,10 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../utils/api';
-import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
+import { ShoppingBag, Package, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../utils/api';
 import './Checkout.css';
+
+const CartThumb = ({ src, alt }) => {
+    const [broken, setBroken] = useState(false);
+    if (!src || broken) {
+        return (
+            <div className="checkout-thumb-fallback">
+                <Package size={24} />
+            </div>
+        );
+    }
+    return (
+        <img
+            src={src}
+            alt={alt}
+            className="item-image"
+            loading="lazy"
+            onError={() => setBroken(true)}
+        />
+    );
+};
 
 const Checkout = () => {
     const { t } = useTranslation();
@@ -22,17 +43,15 @@ const Checkout = () => {
         setCartItems(items);
     }, []);
 
-    const calculateTotal = () => {
-        return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-    };
+    const calculateTotal = () =>
+        cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         if (cartItems.length === 0) {
             toast.error(t('checkout.cartEmptyError'));
             return;
@@ -42,7 +61,7 @@ const Checkout = () => {
         try {
             const orderData = {
                 ...formData,
-                items: cartItems.map(item => ({
+                items: cartItems.map((item) => ({
                     product: item.product,
                     quantity: item.quantity
                 })),
@@ -50,26 +69,21 @@ const Checkout = () => {
             };
 
             await api.post('/api/orders', orderData);
-
             toast.success(t('checkout.orderSuccess'));
             localStorage.removeItem('cartItems');
             setCartItems([]);
             window.dispatchEvent(new Event('cartUpdated'));
-            // Navigate to success page or home
-            setTimeout(() => {
-                navigate('/');
-            }, 2000);
+            setTimeout(() => navigate('/'), 1800);
         } catch (err) {
             console.error('Checkout error:', err);
-            const message = err.response?.data?.message || t('checkout.placeOrderError');
-            toast.error(message);
+            toast.error(err.response?.data?.message || t('checkout.placeOrderError'));
         } finally {
             setLoading(false);
         }
     };
 
     const removeItem = (productId) => {
-        const newItems = cartItems.filter(item => item.product !== productId);
+        const newItems = cartItems.filter((item) => item.product !== productId);
         setCartItems(newItems);
         localStorage.setItem('cartItems', JSON.stringify(newItems));
         window.dispatchEvent(new Event('cartUpdated'));
@@ -77,23 +91,34 @@ const Checkout = () => {
 
     if (cartItems.length === 0) {
         return (
-            <div className="checkout-container empty-cart">
-                <h2>{t('checkout.emptyCart')}</h2>
-                <button className="btn-continue" onClick={() => navigate('/products')}>
-                    {t('checkout.continueShopping')}
-                </button>
-            </div>
+            <main className="editorial-page container">
+                <div className="checkout-empty-card">
+                    <span className="adm-kpi-icon" style={{ width: '56px', height: '56px', borderRadius: '16px' }}>
+                        <ShoppingBag size={26} />
+                    </span>
+                    <h1 style={{ margin: 0, fontSize: '1.7rem' }}>{t('checkout.emptyCart')}</h1>
+                    <p style={{ margin: 0, color: 'var(--muted)' }}>
+                        Explore our organic oils, locking gels, and essentials.
+                    </p>
+                    <button type="button" className="btn-primary" onClick={() => navigate('/products')}>
+                        {t('checkout.continueShopping')}
+                    </button>
+                </div>
+            </main>
         );
     }
 
     return (
-        <main className="checkout-page-root fade-in">
+        <main className="editorial-page container">
             <Helmet>
                 <title>Checkout | Samy Locks</title>
                 <meta name="robots" content="noindex, nofollow" />
             </Helmet>
-            <div className="checkout-container container">
-                <h1 className="checkout-title">{t('checkout.title')}</h1>
+
+            <header className="page-header">
+                <span className="section-eyebrow">{t('home.productsEyebrow')}</span>
+                <h1>{t('checkout.title')}</h1>
+            </header>
 
             <div className="checkout-content">
                 <div className="checkout-summary">
@@ -101,25 +126,26 @@ const Checkout = () => {
                     <div className="checkout-items">
                         {cartItems.map((item) => (
                             <div key={item.product} className="checkout-item">
-                                <img 
-                                    src={item.image} 
-                                    alt={item.name} 
-                                    className="item-image" 
-                                    loading="lazy"
-                                    onError={(e) => { e.target.onerror = null; e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="%23666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>'; }}
-                                />
+                                <CartThumb src={item.image} alt={item.name} />
                                 <div className="item-details">
                                     <h3>{item.name}</h3>
-                                    <p>{item.price.toFixed(2)} DZD x {item.quantity}</p>
+                                    <p className="tabular-nums">{Number(item.price).toFixed(2)} DZD × {item.quantity}</p>
                                 </div>
-                                <div className="item-total">
+                                <div className="item-total tabular-nums">
                                     {(item.price * item.quantity).toFixed(2)} DZD
                                 </div>
-                                <button className="btn-remove" onClick={() => removeItem(item.product)}>×</button>
+                                <button
+                                    type="button"
+                                    className="adm-icon-btn bad"
+                                    onClick={() => removeItem(item.product)}
+                                    aria-label="Remove item"
+                                >
+                                    <Trash2 size={15} />
+                                </button>
                             </div>
                         ))}
                     </div>
-                    <div className="checkout-total">
+                    <div className="checkout-total tabular-nums">
                         <span>{t('checkout.total')}:</span>
                         <span>{calculateTotal().toFixed(2)} DZD</span>
                     </div>
@@ -140,8 +166,6 @@ const Checkout = () => {
                             />
                         </div>
 
-
-
                         <div className="form-group">
                             <label>{t('checkout.phone')}</label>
                             <input
@@ -151,7 +175,7 @@ const Checkout = () => {
                                 onChange={handleChange}
                                 required
                                 pattern="[0-9+\s-]{8,20}"
-                                placeholder="+1 234 567 8900"
+                                placeholder="0550 12 34 56"
                             />
                         </div>
 
@@ -163,19 +187,14 @@ const Checkout = () => {
                                 onChange={handleChange}
                                 required
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
 
-                        <button
-                            type="submit"
-                            className="btn-place-order"
-                            disabled={loading}
-                        >
+                        <button type="submit" className="btn-place-order" disabled={loading}>
                             {loading ? t('checkout.processing') : t('checkout.placeOrder')}
                         </button>
                     </form>
                 </div>
-            </div>
             </div>
         </main>
     );

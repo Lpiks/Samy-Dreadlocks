@@ -62,7 +62,7 @@ const Contact = () => {
             <Helmet>
                 <title>Contact Us | Samy Locks</title>
                 <meta name="description" content="Get in touch with Samy Locks for any questions about our dreadlocks services, products, or booking an appointment." />
-                <link rel="canonical" href="https://www.yourdomain.com/contact" />
+                <link rel="canonical" href={typeof window !== 'undefined' ? `${window.location.origin}/contact` : '/contact'} />
             </Helmet>
             {/* Header Section */}
             <div className="page-header">
