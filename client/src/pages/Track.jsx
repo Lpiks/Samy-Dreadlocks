@@ -81,7 +81,7 @@ const Track = () => {
                                         <div>
                                             <strong style={{ color: 'var(--light)' }}>{appt.service?.name || 'Service'}</strong>
                                             <div className="tabular-nums" style={{ fontSize: '0.86rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
-                                                {new Date(appt.date).toLocaleString()}
+                                                {new Date(appt.date).toLocaleDateString()}
                                             </div>
                                         </div>
                                         <span className={`status-pill ${appt.status}`}>{appt.status}</span>

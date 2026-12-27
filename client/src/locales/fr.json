@@ -127,7 +127,11 @@
         "expertStylists": "Stylistes Experts",
         "expertStylistsDesc": "Notre équipe de professionnels est dédiée à vous offrir le meilleur look.",
         "premiumProducts": "Produits Premium",
-        "premiumProductsDesc": "Nous utilisons uniquement des produits naturels de haute qualité pour vos cheveux."
+        "premiumProductsDesc": "Nous utilisons uniquement des produits naturels de haute qualité pour vos cheveux.",
+        "oneClientNote": "Nous consacrons une journée entière à un seul client pour un soin complet. Choisissez une date disponible.",
+        "selectDateOnly": "Choisir une date",
+        "unavailableHint": "Les dates grisées sont déjà réservées, fermées ou marquées comme jours de repos.",
+        "notesPlaceholder": "Des demandes particulières ou idées de style ?"
     },
     "checkout": {
         "title": "Paiement",

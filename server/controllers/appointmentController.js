@@ -1,16 +1,29 @@
 const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
+const Setting = require('../models/Setting');
+const BlockedDate = require('../models/BlockedDate');
 const jwt = require('jsonwebtoken');
 const { logEvent } = require('../utils/auditLogger');
 
-// Helper to parse duration string to minutes
-const parseDuration = (durationStr) => {
-    if (!durationStr) return 60; // default 1 hour
-    const parts = durationStr.split(' ');
-    const val = parseFloat(parts[0]);
-    if (durationStr.includes('hour')) return val * 60;
-    if (durationStr.includes('min')) return val;
-    return 60;
+// Convert a Date or YYYY-MM-DD string to normalized YYYY-MM-DD (UTC safe)
+const toDateKey = (input) => {
+    if (!input) return null;
+    if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+        return input.trim();
+    }
+    const d = new Date(input);
+    if (Number.isNaN(d.getTime())) return null;
+    const year = d.getUTCFullYear();
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Get UTC day range [00:00:00.000, 23:59:59.999] for a YYYY-MM-DD key
+const getDayBounds = (dateKey) => {
+    const start = new Date(`${dateKey}T00:00:00.000Z`);
+    const end = new Date(`${dateKey}T23:59:59.999Z`);
+    return { start, end };
 };
 
 // Get all appointments (Admin) or User's appointments
@@ -38,35 +51,24 @@ exports.getPendingCount = async (req, res) => {
     }
 };
 
-// Get availability for a specific date (Public)
+// Get full-day availability (Public): returns confirmed dates & owner-blocked rest dates
 exports.getAvailability = async (req, res) => {
     try {
-        const dateParam = req.query.date;
-        if (!dateParam) return res.status(400).json({ message: 'Date parameter is required' });
+        const [confirmedAppointments, blockedDocs] = await Promise.all([
+            Appointment.find({ status: 'confirmed' }).select('date').lean(),
+            BlockedDate.find().select('date reason').lean()
+        ]);
 
-        const requestDate = new Date(dateParam);
-        
-        // Start of day and end of day for the search query
-        const startOfDay = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
-        const endOfDay = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate(), 23, 59, 59);
-
-        // Find all confirmed appointments falling on that day
-        const existingAppointments = await Appointment.find({
-            status: 'confirmed',
-            date: { $gte: startOfDay, $lte: endOfDay }
-        }).populate('service');
-
-        const bookedSlots = existingAppointments.map(appt => {
-            const start = new Date(appt.date);
-            const duration = parseDuration(appt.service.duration);
-            const end = new Date(start.getTime() + duration * 60000);
-            return {
-                start: start.toISOString(),
-                end: end.toISOString()
-            };
+        const bookedDatesSet = new Set();
+        confirmedAppointments.forEach((appt) => {
+            const key = toDateKey(appt.date);
+            if (key) bookedDatesSet.add(key);
         });
 
-        res.json({ bookedSlots });
+        const bookedDates = Array.from(bookedDatesSet).sort();
+        const blockedDates = blockedDocs.map((b) => b.date).sort();
+
+        res.json({ bookedDates, blockedDates });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -75,10 +77,31 @@ exports.getAvailability = async (req, res) => {
 // Update appointment status (Admin only)
 exports.updateStatus = async (req, res) => {
     try {
+        const { status } = req.body;
+        if (!['pending', 'confirmed', 'cancelled', 'completed'].includes(status)) {
+            return res.status(400).json({ message: 'Invalid status' });
+        }
+
         const appointment = await Appointment.findById(req.params.id);
         if (!appointment) return res.status(404).json({ message: 'Appointment not found' });
 
-        appointment.status = req.body.status;
+        // Enforce 1 confirmed client per day when approving
+        if (status === 'confirmed') {
+            const dateKey = toDateKey(appointment.date);
+            const { start, end } = getDayBounds(dateKey);
+            const existingConfirmed = await Appointment.findOne({
+                _id: { $ne: appointment._id },
+                status: 'confirmed',
+                date: { $gte: start, $lte: end }
+            });
+            if (existingConfirmed) {
+                return res.status(400).json({
+                    message: 'Another appointment is already confirmed for this day.'
+                });
+            }
+        }
+
+        appointment.status = status;
         const updatedAppointment = await appointment.save();
         logEvent({
             req,
@@ -86,7 +109,7 @@ exports.updateStatus = async (req, res) => {
             category: 'appointment',
             actor: req.user?.username || 'admin',
             targetId: appointment._id,
-            details: `Status changed to ${req.body.status}`
+            details: `Status changed to ${status} (${toDateKey(appointment.date)})`
         });
         res.json(updatedAppointment);
     } catch (error) {
@@ -114,9 +137,8 @@ exports.trackAppointments = async (req, res) => {
     }
 };
 
-// Create appointment (Public - Guest or User)
+// Create appointment (Public - Guest or User) — 1 client per day, date-only
 exports.createAppointment = async (req, res) => {
-    // Check if token provided (optional)
     const token = req.header('auth-token');
     let userId = null;
 
@@ -125,46 +147,51 @@ exports.createAppointment = async (req, res) => {
             const verified = jwt.verify(token, process.env.JWT_SECRET);
             userId = verified._id;
         } catch (err) {
-            console.log('Invalid token provided for appointment (treating as guest)');
+            // Invalid optional token -> treat as guest
         }
     }
 
     try {
-        // CONFLICT CHECK
-        const newDate = new Date(req.body.date);
-        if (isNaN(newDate.getTime())) return res.status(400).json({ message: 'Invalid Date Format' });
+        const dateKey = toDateKey(req.body.date);
+        if (!dateKey) {
+            return res.status(400).json({ message: 'Please select a valid date.' });
+        }
+
+        // Store at noon UTC so timezone offsets never shift the calendar day
+        const normalizedDate = new Date(`${dateKey}T12:00:00.000Z`);
 
         const requestedService = await Service.findById(req.body.serviceId);
-        if (!requestedService) return res.status(400).json({ message: 'Invalid Service' });
+        if (!requestedService) {
+            return res.status(400).json({ message: 'Invalid Service' });
+        }
 
-        const newDuration = parseDuration(requestedService.duration);
-        const newEndTime = new Date(newDate.getTime() + newDuration * 60000);
+        // 1. Check weekly schedule (closed weekday)
+        const dayOfWeek = normalizedDate.getUTCDay();
+        const daySetting = await Setting.findOne({ dayOfWeek }).lean();
+        if (daySetting && !daySetting.isOpen) {
+            return res.status(400).json({ message: 'The studio is closed on this day of the week.' });
+        }
 
-        // Find all confirmed appointments to check overlap
-        const startSearch = new Date(newDate.getTime() - 24 * 60 * 60 * 1000); // look back 24h
-        const endSearch = new Date(newDate.getTime() + 24 * 60 * 60 * 1000);
+        // 2. Check owner-blocked rest/holiday date
+        const isBlocked = await BlockedDate.findOne({ date: dateKey }).lean();
+        if (isBlocked) {
+            return res.status(400).json({ message: 'This day is unavailable (studio rest day).' });
+        }
 
-        const existingAppointments = await Appointment.find({
+        // 3. Enforce 1 confirmed client per day
+        const { start, end } = getDayBounds(dateKey);
+        const alreadyConfirmed = await Appointment.findOne({
             status: 'confirmed',
-            date: { $gte: startSearch, $lte: endSearch }
-        }).populate('service');
+            date: { $gte: start, $lte: end }
+        }).lean();
 
-        const hasConflict = existingAppointments.some(appt => {
-            const existingStart = new Date(appt.date);
-            const existingDuration = parseDuration(appt.service.duration);
-            const existingEnd = new Date(existingStart.getTime() + existingDuration * 60000);
-
-            // Check overlap logic: StartA < EndB && EndA > StartB
-            return (newDate < existingEnd && newEndTime > existingStart);
-        });
-
-        if (hasConflict) {
-            return res.status(400).json({ message: 'This time slot is already booked and confirmed.' });
+        if (alreadyConfirmed) {
+            return res.status(400).json({ message: 'This day is already fully booked. Please pick another date.' });
         }
 
         const appointmentData = {
             service: req.body.serviceId,
-            date: req.body.date,
+            date: normalizedDate,
             notes: req.body.notes,
             guest: {
                 name: req.body.name,
@@ -179,14 +206,16 @@ exports.createAppointment = async (req, res) => {
 
         const appointment = new Appointment(appointmentData);
         const savedAppointment = await appointment.save();
+
         logEvent({
             req,
             action: 'APPOINTMENT_CREATED',
             category: 'appointment',
             actor: req.body.name || 'guest',
             targetId: savedAppointment._id,
-            details: `Consent accepted; service: ${requestedService.name}`
+            details: `Date: ${dateKey} · Service: ${requestedService.name}`
         });
+
         res.status(201).json(savedAppointment);
     } catch (error) {
         res.status(400).json({ message: error.message });

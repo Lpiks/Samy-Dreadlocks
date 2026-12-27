@@ -1455,4 +1455,13 @@ body[dir="rtl"] .lux-lang-menu {
     background: #e0b284;
 }
 
+.booking-date-wrapper {
+    width: 100%;
+}
+
+.booking-date-wrapper input {
+    width: 100%;
+    padding-left: 2.75rem !important;
+}
+
 

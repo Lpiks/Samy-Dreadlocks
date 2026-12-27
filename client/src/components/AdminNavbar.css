@@ -114,8 +114,8 @@
 /* Initial state for notification badge */
 .notification-badge {
     position: absolute;
-    top: -5px;
-    right: -10px;
+    top: -8px;
+    right: -16px;
     background-color: #ff4757;
     color: white;
     font-size: 0.75rem;

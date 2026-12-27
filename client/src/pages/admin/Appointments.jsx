@@ -44,7 +44,7 @@ const AdminAppointments = () => {
             window.dispatchEvent(new Event('appointmentStatusChanged'));
         } catch (err) {
             console.error('Failed to update status', err);
-            toast.error('Failed to update status');
+            toast.error(err.response?.data?.message || 'Failed to update status');
         }
     };
 
@@ -178,7 +178,7 @@ const AdminAppointments = () => {
                             <tr>
                                 <th>Client</th>
                                 <th>Service</th>
-                                <th>Date & Time</th>
+                                <th>Date</th>
                                 <th>Status</th>
                                 <th>Notes</th>
                                 <th>Actions</th>
@@ -205,8 +205,8 @@ const AdminAppointments = () => {
                                         <td data-label="Service">
                                             <span className="adm-tag">{apt.service?.name || 'Service Deleted'}</span>
                                         </td>
-                                        <td data-label="Date & Time" className="tabular-nums">
-                                            {new Date(apt.date).toLocaleString()}
+                                        <td data-label="Date" className="tabular-nums">
+                                            {new Date(apt.date).toLocaleDateString()}
                                         </td>
                                         <td data-label="Status">
                                             <span className={`adm-pill ${apt.status}`}>{apt.status}</span>
@@ -276,9 +276,9 @@ const AdminAppointments = () => {
                                 <span className={`adm-pill ${selectedAppointment.status}`}>{selectedAppointment.status}</span>
                             </div>
                             <div className="adm-detail-box">
-                                <span>Scheduled For</span>
+                                <span>Scheduled Date</span>
                                 <strong className="tabular-nums" style={{ color: 'var(--primary)' }}>
-                                    {new Date(selectedAppointment.date).toLocaleString()}
+                                    {new Date(selectedAppointment.date).toLocaleDateString()}
                                 </strong>
                             </div>
                             <div className="adm-detail-box">
