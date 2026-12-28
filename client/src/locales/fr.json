@@ -89,7 +89,9 @@
         "subtitle": "Choisissez le style parfait pour vous",
         "price": "Prix",
         "duration": "Durée",
-        "bookThisService": "Réserver ce Service"
+        "bookThisService": "Réserver ce Service",
+        "startingFrom": "À partir de",
+        "priceNote": "Tarif de départ — le prix exact est confirmé par téléphone lors de la validation du rendez-vous."
     },
     "products": {
         "title": "Nos Produits",

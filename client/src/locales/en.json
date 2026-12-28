@@ -89,7 +89,9 @@
         "subtitle": "Choose the perfect style for you",
         "price": "Price",
         "duration": "Duration",
-        "bookThisService": "Book This Service"
+        "bookThisService": "Book This Service",
+        "startingFrom": "From",
+        "priceNote": "Starting price — the exact price is confirmed by phone when validating your appointment."
     },
     "products": {
         "title": "Our Products",

@@ -267,7 +267,7 @@ const Booking = () => {
                                 >
                                     <Scissors size={20} className="icon" />
                                     <span>
-                                        {selectedService ? `${selectedService.name} — ${selectedService.price} DZD` : t('booking.selectService')}
+                                        {selectedService ? `${selectedService.name} — ${t('services.startingFrom')} ${selectedService.price} DZD` : t('booking.selectService')}
                                     </span>
                                 </button>
 
@@ -285,7 +285,7 @@ const Booking = () => {
                                                 >
                                                     <strong>{s.name}</strong>
                                                     <span className="tabular-nums" style={{ fontSize: '0.82rem', color: 'var(--primary)' }}>
-                                                        {s.price} DZD
+                                                        {t('services.startingFrom')} {s.price} DZD
                                                     </span>
                                                 </div>
                                             ))}

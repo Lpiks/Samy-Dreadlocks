@@ -92,7 +92,7 @@ const Services = () => {
                                 <p>{service.description}</p>
                                 <div className="preview-card-meta tabular-nums">
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                        <Tag size={14} /> {service.price} DZD
+                                        <Tag size={14} /> {t('services.startingFrom')} {service.price} DZD
                                     </span>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontWeight: 500 }}>
                                         <Clock size={14} /> {service.duration}

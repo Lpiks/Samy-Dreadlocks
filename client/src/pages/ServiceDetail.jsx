@@ -80,12 +80,15 @@ const ServiceDetail = () => {
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'center' }}>
                         <div className="detail-price tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                            <Tag size={22} /> {service.price} DZD
+                            <Tag size={22} /> {t('services.startingFrom')} {service.price} DZD
                         </div>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--muted)' }}>
                             <Clock size={18} color="#d4a373" /> {service.duration}
                         </span>
                     </div>
+                    <p style={{ margin: '-0.5rem 0 0', fontSize: '0.86rem', color: 'var(--muted)' }}>
+                        {t('services.priceNote')}
+                    </p>
 
                     <p style={{ color: 'var(--muted)', lineHeight: 1.75 }}>{service.description}</p>
 

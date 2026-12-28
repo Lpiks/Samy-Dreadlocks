@@ -89,7 +89,9 @@
         "subtitle": "اختر الأسلوب الأمثل لك",
         "price": "السعر",
         "duration": "المدة",
-        "bookThisService": "احجز هذه الخدمة"
+        "bookThisService": "احجز هذه الخدمة",
+        "startingFrom": "ابتداءً من",
+        "priceNote": "سعر ابتدائي — يتم تأكيد السعر النهائي عبر الهاتف عند تأكيد الموعد."
     },
     "products": {
         "title": "منتجاتنا",

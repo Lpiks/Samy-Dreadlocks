@@ -193,7 +193,7 @@ const Home = () => {
                                     <h3>{service.name}</h3>
                                     <p>{service.description}</p>
                                     <div className="preview-card-meta tabular-nums">
-                                        <span>{service.price} DZD</span>
+                                        <span>{t('services.startingFrom')} {service.price} DZD</span>
                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontWeight: 500 }}>
                                             <Clock size={14} /> {service.duration}
                                         </span>
