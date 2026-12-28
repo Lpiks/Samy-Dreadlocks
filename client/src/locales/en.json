@@ -133,7 +133,9 @@
         "oneClientNote": "We dedicate a full day to one client for unhurried, detailed care. Pick an available date below.",
         "selectDateOnly": "Select a Date",
         "unavailableHint": "Greyed-out dates are already booked, closed weekly, or marked as studio rest days.",
-        "notesPlaceholder": "Any specific requirements or style ideas?"
+        "notesPlaceholder": "Any specific requirements or style ideas?",
+        "phoneWhatsapp": "Phone Number (WhatsApp preferred)",
+        "whatsappHint": "We use this number to confirm your booking and send a maintenance reminder when it is time to refresh your locs (default: 30 days)."
     },
     "checkout": {
         "title": "Checkout",

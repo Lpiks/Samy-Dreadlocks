@@ -30,18 +30,20 @@ const AdminDashboard = () => {
         orders: [],
         products: [],
         services: [],
-        pendingMessages: 0
+        pendingMessages: 0,
+        reminders: []
     });
 
     const fetchDashboard = useCallback(async (isRefresh = false) => {
         if (isRefresh) setRefreshing(true);
         try {
-            const [apptRes, orderRes, prodRes, svcRes, msgRes] = await Promise.allSettled([
+            const [apptRes, orderRes, prodRes, svcRes, msgRes, remRes] = await Promise.allSettled([
                 api.get('/api/appointments'),
                 api.get('/api/orders'),
                 api.get('/api/products'),
                 api.get('/api/services'),
-                api.get('/api/messages/pending-count')
+                api.get('/api/messages/pending-count'),
+                api.get('/api/clients/reminders')
             ]);
 
             setData({
@@ -49,7 +51,8 @@ const AdminDashboard = () => {
                 orders: orderRes.status === 'fulfilled' && Array.isArray(orderRes.value.data) ? orderRes.value.data : [],
                 products: prodRes.status === 'fulfilled' && Array.isArray(prodRes.value.data) ? prodRes.value.data : [],
                 services: svcRes.status === 'fulfilled' && Array.isArray(svcRes.value.data) ? svcRes.value.data : [],
-                pendingMessages: msgRes.status === 'fulfilled' ? (msgRes.value.data?.count || 0) : 0
+                pendingMessages: msgRes.status === 'fulfilled' ? (msgRes.value.data?.count || 0) : 0,
+                reminders: remRes.status === 'fulfilled' && Array.isArray(remRes.value.data) ? remRes.value.data : []
             });
         } catch (error) {
             console.error('Error loading dashboard:', error);
@@ -79,15 +82,41 @@ const AdminDashboard = () => {
 
     const totalRevenue = orderRevenue + bookingRevenue;
 
-    // Unique clients by normalized phone
+    // Unique clients by normalized phone + due follow-ups
     const uniqueClients = new Set();
+    const lastVisitByKey = new Map();
     const addPhone = (p, fallback) => {
         const digits = String(p || '').replace(/\D/g, '');
-        if (digits.length >= 8) uniqueClients.add(digits.slice(-9));
-        else if (fallback) uniqueClients.add(String(fallback).toLowerCase());
+        if (digits.length >= 8) {
+            const k = digits.slice(-9);
+            uniqueClients.add(k);
+            return k;
+        }
+        if (fallback) {
+            const k = String(fallback).toLowerCase().replace(/[^a-z0-9]/g, '');
+            uniqueClients.add(k);
+            return k;
+        }
+        return null;
     };
-    data.appointments.forEach((a) => addPhone(a.guest?.phone, a.guest?.email || a.guest?.name));
+    data.appointments.forEach((a) => {
+        const k = addPhone(a.guest?.phone, a.guest?.email || a.guest?.name);
+        if (k && (a.status === 'confirmed' || a.status === 'completed')) {
+            const t = new Date(a.date).getTime();
+            if (!lastVisitByKey.has(k) || t > lastVisitByKey.get(k)) lastVisitByKey.set(k, t);
+        }
+    });
     data.orders.forEach((o) => addPhone(o.phone, o.customerName));
+
+    const remMap = new Map(data.reminders.map((r) => [r.phoneKey, r]));
+    const nowMs = Date.now();
+    let dueFollowUps = 0;
+    lastVisitByKey.forEach((visitMs, key) => {
+        const pref = remMap.get(key);
+        const interval = (pref?.reminderDays ?? 30) * 24 * 60 * 60 * 1000;
+        const remindedAfter = pref?.lastRemindedAt && new Date(pref.lastRemindedAt).getTime() > visitMs;
+        if (nowMs >= visitMs + interval && !remindedAfter) dueFollowUps += 1;
+    });
 
     // Order status counts for visual bar
     const orderStatuses = [
@@ -113,7 +142,7 @@ const AdminDashboard = () => {
     const quickModules = [
         { title: 'Appointments', desc: 'Approve & schedule bookings', path: `${ADMIN_PATH}/appointments`, icon: Calendar, badge: pendingAppointments || null },
         { title: 'Orders', desc: 'Track & update deliveries', path: `${ADMIN_PATH}/orders`, icon: ShoppingBag, badge: pendingOrders || null },
-        { title: 'Clients', desc: 'Directory & spend history', path: `${ADMIN_PATH}/clients`, icon: Users, badge: null },
+        { title: 'Clients', desc: 'Reminders & WhatsApp chat', path: `${ADMIN_PATH}/clients`, icon: Users, badge: dueFollowUps ? `${dueFollowUps} due` : null },
         { title: 'Products', desc: 'Inventory & pricing', path: `${ADMIN_PATH}/products`, icon: Package, badge: outOfStockProducts ? `${outOfStockProducts} out` : null },
         { title: 'Services', desc: 'Catalog & durations', path: `${ADMIN_PATH}/services`, icon: List, badge: null },
         { title: 'Categories', desc: 'Organize shop filters', path: `${ADMIN_PATH}/categories`, icon: Tag, badge: null },

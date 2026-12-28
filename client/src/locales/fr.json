@@ -133,7 +133,9 @@
         "oneClientNote": "Nous consacrons une journée entière à un seul client pour un soin complet. Choisissez une date disponible.",
         "selectDateOnly": "Choisir une date",
         "unavailableHint": "Les dates grisées sont déjà réservées, fermées ou marquées comme jours de repos.",
-        "notesPlaceholder": "Des demandes particulières ou idées de style ?"
+        "notesPlaceholder": "Des demandes particulières ou idées de style ?",
+        "phoneWhatsapp": "Numéro de téléphone (WhatsApp de préférence)",
+        "whatsappHint": "Utilisé pour confirmer votre rendez-vous et vous envoyer un rappel d'entretien pour vos locs (par défaut : 30 jours)."
     },
     "checkout": {
         "title": "Paiement",

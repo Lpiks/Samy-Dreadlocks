@@ -244,7 +244,7 @@ const Booking = () => {
                             </div>
 
                             <div className="form-group">
-                                <label>{t('booking.phone')}</label>
+                                <label>{t('booking.phoneWhatsapp')}</label>
                                 <div className="input-with-icon">
                                     <Phone className="icon" size={20} />
                                     <input
@@ -256,6 +256,9 @@ const Booking = () => {
                                         placeholder="0550 12 34 56"
                                     />
                                 </div>
+                                <small style={{ display: 'block', marginTop: '0.4rem', color: '#86efac', fontSize: '0.8rem', opacity: 0.9 }}>
+                                    {t('booking.whatsappHint')}
+                                </small>
                             </div>
 
                             <div className="form-group">
